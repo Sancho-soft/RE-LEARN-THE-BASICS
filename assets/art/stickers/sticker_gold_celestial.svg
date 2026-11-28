@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="cometGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFBE0"/>
+      <stop offset="45%" stop-color="#FFD43B"/>
+      <stop offset="100%" stop-color="#E88B08"/>
+    </linearGradient>
+    <linearGradient id="tailGrad" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE46B"/>
+      <stop offset="55%" stop-color="#FF9F2E"/>
+      <stop offset="100%" stop-color="#4EE2FF" stop-opacity="0.25"/>
+    </linearGradient>
+  </defs>
+  <!-- Sweeping celestial tail -->
+  <path d="M68 44 C46 56, 26 76, 12 108 C36 96, 62 84, 84 62 Z" fill="url(#tailGrad)" stroke="#2F4858" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M58 58 C42 70, 30 82, 20 98" fill="none" stroke="#FFF7C8" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Astrolabe golden ring -->
+  <ellipse cx="76" cy="52" rx="40" ry="15" transform="rotate(-32 76 52)" fill="none" stroke="#FFD95A" stroke-width="5"/>
+  <!-- Main radiant 8-point celestial star -->
+  <polygon points="78,12 87,36 112,30 96,50 116,66 90,68 92,94 74,74 52,84 62,60 44,44 69,40" fill="url(#cometGold)" stroke="#2F4858" stroke-width="5.5" stroke-linejoin="round"/>
+  <!-- Glowing inner star core -->
+  <circle cx="78" cy="52" r="14" fill="#FFF9D6" stroke="#E5980B" stroke-width="3.5"/>
+  <circle cx="74" cy="48" r="5" fill="#FFFFFF"/>
+  <!-- Floating mini diamonds -->
+  <polygon points="30,30 35,38 30,46 25,38" fill="#FFF3A8" stroke="#2F4858" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="104,92 109,99 104,106 99,99" fill="#6EE8FF" stroke="#2F4858" stroke-width="3" stroke-linejoin="round"/>
+</svg>

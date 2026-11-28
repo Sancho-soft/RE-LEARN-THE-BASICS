@@ -11,6 +11,7 @@ var _has_started: bool = false
 
 
 func _ready() -> void:
+	GameState.set_bgm_context(&"menu")
 	_logo.pivot_offset = _logo.custom_minimum_size * 0.5
 	if not GameState.reduce_motion:
 		_play_entrance()

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF3A8"/>
+      <stop offset="45%" stop-color="#FFD13B"/>
+      <stop offset="100%" stop-color="#E5980B"/>
+    </linearGradient>
+    <linearGradient id="auroraRibbon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#48E5C2"/>
+      <stop offset="50%" stop-color="#64C8FF"/>
+      <stop offset="100%" stop-color="#B97AFF"/>
+    </linearGradient>
+  </defs>
+  <!-- Radiant aurora halo arc behind crown -->
+  <path d="M18 68 C22 24, 106 24, 110 68" fill="none" stroke="url(#auroraRibbon)" stroke-width="11" stroke-linecap="round" opacity="0.88"/>
+  <path d="M26 64 C32 34, 96 34, 102 64" fill="none" stroke="#FFF6C4" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+  <!-- Crown body -->
+  <path d="M22 92 L16 44 L44 62 L64 26 L84 62 L112 44 L106 92 Z" fill="url(#goldGrad)" stroke="#2F4858" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Crown band -->
+  <rect x="22" y="84" width="84" height="18" rx="8" fill="#F4A810" stroke="#2F4858" stroke-width="6"/>
+  <!-- Top crown orbs -->
+  <circle cx="16" cy="40" r="7" fill="#FFF3A8" stroke="#2F4858" stroke-width="4.5"/>
+  <circle cx="64" cy="22" r="9" fill="#FFF8D2" stroke="#2F4858" stroke-width="5"/>
+  <circle cx="112" cy="40" r="7" fill="#FFF3A8" stroke="#2F4858" stroke-width="4.5"/>
+  <!-- Aurora jewels -->
+  <polygon points="64,46 74,60 64,74 54,60" fill="#4CF2D4" stroke="#2F4858" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="40" cy="70" r="6" fill="#70C6FF" stroke="#2F4858" stroke-width="3.5"/>
+  <circle cx="88" cy="70" r="6" fill="#C48BFF" stroke="#2F4858" stroke-width="3.5"/>
+  <!-- Band shine -->
+  <line x1="34" y1="93" x2="94" y2="93" stroke="#FFF6C4" stroke-width="4" stroke-linecap="round"/>
+  <!-- Crisp 4-point sparkles -->
+  <polygon points="104,18 107,25 114,28 107,31 104,38 101,31 94,28 101,25" fill="#FFF8C8" stroke="#2F4858" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="24,18 26,23 31,25 26,27 24,32 22,27 17,25 22,23" fill="#64F2DC" stroke="#2F4858" stroke-width="2" stroke-linejoin="round"/>
+</svg>

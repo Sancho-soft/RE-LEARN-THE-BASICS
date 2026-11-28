@@ -330,6 +330,6 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_version_pill")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.184314, 0.282353, 0.345098, 0.85)
 theme_override_font_sizes/font_size = 18
-text = "Alpha 0.12"
+text = "Beta 0.13"
 horizontal_alignment = 1
 vertical_alignment = 1

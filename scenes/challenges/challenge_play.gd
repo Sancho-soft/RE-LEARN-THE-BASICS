@@ -9,8 +9,13 @@ const MAIN_MENU_SCENE: String = "res://scenes/menu/main_menu.tscn"
 const RESULTS_SCENE: String = "res://scenes/shop/results_screen.tscn"
 
 const TIMER_DURATION_SEC: float = 90.0
+const TIMER_RUSH_THRESHOLD_SEC: float = 60.0
 const TIMER_FAST_THRESHOLD_SEC: float = 30.0
 const MAX_HEARTS: int = 3
+const MAX_SKIP_CHARGES: int = 3
+const SOLVES_PER_SKIP: int = 4
+const LIGHTNING_THRESHOLD_SEC: float = 2.5
+const FAST_THRESHOLD_SEC: float = 5.0
 
 const ALL_ACTIVITIES: Array[String] = [
 	"little_shop", "puzzle_doors", "little_builder", "fair_sharing",
@@ -31,14 +36,16 @@ const ACT_LABELS: Dictionary = {
 }
 const MASCOT_TEX: Texture2D = preload("res://assets/art/mascot.svg")
 const MASCOT_TALK_TEX: Texture2D = preload("res://assets/art/mascot_talk.svg")
-const STAR_FULL_TEX: Texture2D = preload("res://assets/ui/star.svg")
-const STAR_EMPTY_TEX: Texture2D = preload("res://assets/ui/star_empty.svg")
+const HEART_FULL_TEX: Texture2D = preload("res://assets/ui/heart.svg")
+const HEART_EMPTY_TEX: Texture2D = preload("res://assets/ui/heart_empty.svg")
 const COIN_TEX: Texture2D = preload("res://assets/ui/coin.svg")
 
 @onready var _menu_btn: Button = %MenuButton
 @onready var _mode_label: Label = %ModeLabel
 @onready var _status_panel: PanelContainer = %StatusPanel
 @onready var _status_label: Label = %StatusLabel
+@onready var _phase_panel: PanelContainer = %PhasePanel
+@onready var _phase_label: Label = %PhaseLabel
 @onready var _hearts_row: HBoxContainer = %HeartsRow
 @onready var _score_label: Label = %ScoreLabel
 @onready var _streak_panel: PanelContainer = %StreakPanel
@@ -60,10 +67,12 @@ const COIN_TEX: Texture2D = preload("res://assets/ui/coin.svg")
 @onready var _feedback_panel: PanelContainer = %FeedbackPanel
 @onready var _feedback_label: Label = %FeedbackLabel
 @onready var _hint_btn: Button = %HintButton
+@onready var _skip_btn: Button = %SkipButton
 @onready var _number_pad: NumberPad = %NumberPad
 
 var _mode: String = "timer"
 var _time_remaining: float = TIMER_DURATION_SEC
+var _blitz_phase: int = 1 # 1 = Warm-Up (1x), 2 = Rush Hour (1.5x), 3 = Final Fever (2x)
 var _switched_to_fast: bool = false
 var _run_finished: bool = false
 var _round_locked: bool = false
@@ -74,6 +83,8 @@ var _solved_count: int = 0
 var _streak: int = 0
 var _best_streak: int = 0
 var _session_coins: int = 0
+var _skips_left: int = 1
+var _question_elapsed: float = 0.0
 var _last_answer: int = -1
 var _current_activity: String = "little_shop"
 var _current_question: MathQuestion
@@ -93,11 +104,19 @@ func _ready() -> void:
 		_mode_label.text = "TIMER BLITZ"
 		_hearts_row.visible = false
 		_status_panel.visible = true
+		_phase_panel.visible = true
+		_skip_btn.visible = true
+		_skips_left = 1
+		_blitz_phase = 1
+		_apply_phase_ui()
+		_refresh_skip_ui()
 		_update_timer_display()
 	else:
 		GameState.set_bgm_context(&"endless")
 		_mode_label.text = "ENDLESS MARATHON"
 		_status_panel.visible = false
+		_phase_panel.visible = false
+		_skip_btn.visible = false
 		_hearts_row.visible = true
 		_refresh_hearts_ui()
 
@@ -117,6 +136,7 @@ func _ready() -> void:
 
 	_menu_btn.pressed.connect(_toggle_pause)
 	_hint_btn.pressed.connect(_on_hint_pressed)
+	_skip_btn.pressed.connect(_on_skip_pressed)
 	_number_pad.answer_submitted.connect(_on_answer_submitted)
 	_load_next_question()
 
@@ -131,26 +151,86 @@ func _refresh_equipped_sticker() -> void:
 
 
 func _process(delta: float) -> void:
-	if _mode != "timer" or _run_finished or _pause_overlay.visible:
+	if _run_finished or _pause_overlay.visible:
+		return
+
+	if not _round_locked:
+		_question_elapsed += delta
+
+	if _mode != "timer":
 		return
 
 	_time_remaining = maxf(0.0, _time_remaining - delta)
 	_update_timer_display()
 
+	if _time_remaining <= TIMER_RUSH_THRESHOLD_SEC and _blitz_phase < 2:
+		_blitz_phase = 2
+		_apply_phase_ui()
+		_pop_node(_phase_panel)
+		_pop_node(_status_panel)
+		GameState.play_sfx(&"toggle", 0.0)
+		var rush_pos: Vector2 = _phase_panel.global_position + Vector2(_phase_panel.size.x * 0.5, 42.0)
+		CelebrationFX.spawn_ring_burst(self, rush_pos, Color(1.0, 0.78, 0.28, 1.0), 56.0)
+		CelebrationFX.spawn_floating_text(
+			self,
+			rush_pos,
+			"RUSH HOUR! 1.5x PTS!",
+			Color(1.0, 0.72, 0.16, 1.0)
+		)
+
 	if _time_remaining <= TIMER_FAST_THRESHOLD_SEC and not _switched_to_fast:
 		_switched_to_fast = true
+		_blitz_phase = 3
+		_apply_phase_ui()
 		GameState.set_bgm_context(&"timer_fast")
 		_status_panel.self_modulate = Color(1.0, 0.72, 0.72, 1.0)
 		_pop_node(_status_panel)
+		_pop_node(_phase_panel)
+		_talker.react_dance()
+		var fever_pos: Vector2 = _status_panel.global_position + Vector2(_status_panel.size.x * 0.5, 44.0)
+		CelebrationFX.spawn_ring_burst(self, fever_pos, Color(1.0, 0.36, 0.42, 1.0), 74.0)
+		CelebrationFX.spawn_sparkles(self, fever_pos)
 		CelebrationFX.spawn_floating_text(
 			self,
-			_status_panel.global_position + Vector2(_status_panel.size.x * 0.5, 42.0),
-			"30s LEFT! FAST MODE!",
-			Color(1.0, 0.42, 0.42, 1.0)
+			fever_pos,
+			"30s FINAL FEVER! 2x PTS & COINS!",
+			Color(1.0, 0.36, 0.36, 1.0)
 		)
 
 	if _time_remaining <= 0.0:
 		_finish_timer_run()
+
+
+func _apply_phase_ui() -> void:
+	match _blitz_phase:
+		1:
+			_phase_label.text = "WARM-UP 1x"
+			_phase_panel.self_modulate = Color(0.92, 1.0, 0.94, 1.0)
+		2:
+			_phase_label.text = "RUSH 1.5x"
+			_phase_panel.self_modulate = Color(1.0, 0.90, 0.58, 1.0)
+		_:
+			_phase_label.text = "FEVER 2x!"
+			_phase_panel.self_modulate = Color(1.0, 0.66, 0.66, 1.0)
+
+
+func _refresh_skip_ui() -> void:
+	if _mode != "timer":
+		return
+	_skip_btn.text = "Skip (%d)" % _skips_left
+	_skip_btn.disabled = _skips_left <= 0 or _round_locked or _run_finished
+
+
+func _get_phase_multiplier() -> float:
+	if _mode != "timer":
+		return 1.0
+	match _blitz_phase:
+		2:
+			return 1.5
+		3:
+			return 2.0
+		_:
+			return 1.0
 
 
 func _update_timer_display() -> void:
@@ -168,8 +248,8 @@ func _refresh_hearts_ui() -> void:
 		child.queue_free()
 	for i: int in MAX_HEARTS:
 		var heart: TextureRect = TextureRect.new()
-		heart.custom_minimum_size = Vector2(28, 28)
-		heart.texture = STAR_FULL_TEX if i < _hearts else STAR_EMPTY_TEX
+		heart.custom_minimum_size = Vector2(30, 30)
+		heart.texture = HEART_FULL_TEX if i < _hearts else HEART_EMPTY_TEX
 		heart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		heart.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_hearts_row.add_child(heart)
@@ -194,11 +274,19 @@ func _toggle_pause() -> void:
 
 func _on_pause_resumed() -> void:
 	_number_pad.set_locked(_round_locked or _run_finished)
+	_refresh_skip_ui()
 
 
 func _pick_tier_for_challenge() -> int:
 	if _mode == "timer":
-		return clampi(2 + (_solved_count / 3), 2, 8)
+		# Snappy Blitz pacing: Warm-Up (1-3), Rush Hour (3-5), Final Fever (4-6) so 90s stays rapid-fire.
+		match _blitz_phase:
+			1:
+				return clampi(1 + (_solved_count / 3), 1, 3)
+			2:
+				return clampi(3 + (_solved_count / 5), 3, 5)
+			_:
+				return clampi(4 + (_solved_count / 6), 4, 6)
 	return clampi(2 + (_solved_count / 4), 2, 8)
 
 
@@ -231,7 +319,9 @@ func _load_next_question() -> void:
 	if _run_finished:
 		return
 	_round_locked = false
+	_question_elapsed = 0.0
 	_hint_btn.disabled = false
+	_refresh_skip_ui()
 	_number_pad.clear_input()
 	_number_pad.set_locked(false)
 
@@ -449,6 +539,23 @@ func _on_hint_pressed() -> void:
 	_set_feedback(_current_question.hint_text, Color(1.0, 0.93, 0.72, 1.0))
 
 
+func _on_skip_pressed() -> void:
+	if _mode != "timer" or _current_question == null or _round_locked or _run_finished or _skips_left <= 0:
+		return
+	_skips_left -= 1
+	_streak = 0
+	_update_streak_ui()
+	_refresh_skip_ui()
+	_talker.finish_now()
+	CelebrationFX.spawn_floating_text(
+		self,
+		_skip_btn.global_position + Vector2(_skip_btn.size.x * 0.5, -8.0),
+		"SKIPPED!",
+		Color(0.28, 0.72, 0.96, 1.0)
+	)
+	_load_next_question()
+
+
 func _on_answer_submitted(value: int) -> void:
 	if _current_question == null or _round_locked or _run_finished:
 		return
@@ -460,6 +567,7 @@ func _on_answer_submitted(value: int) -> void:
 
 func _handle_correct_answer() -> void:
 	_round_locked = true
+	_skip_btn.disabled = true
 	_number_pad.lock_and_clear()
 	GameState.play_sfx(&"correct")
 	_talker.finish_now()
@@ -468,28 +576,88 @@ func _handle_correct_answer() -> void:
 	_streak += 1
 	_best_streak = maxi(_best_streak, _streak)
 
-	var pts: int = 100 + (_streak - 1) * 15
+	var base_pts: int = 100 + (_streak - 1) * 15
+	var speed_bonus: int = 0
+	var speed_tag: String = ""
+	if _mode == "timer":
+		if _question_elapsed <= LIGHTNING_THRESHOLD_SEC:
+			speed_bonus = 100
+			speed_tag = "LIGHTNING!"
+		elif _question_elapsed <= FAST_THRESHOLD_SEC:
+			speed_bonus = 50
+			speed_tag = "FAST!"
+
+	var mult: float = _get_phase_multiplier()
+	var pts: int = int(roundf(float(base_pts + speed_bonus) * mult))
 	_score += pts
+
 	var coin_gain: int = 6 + (2 if _streak >= 3 else 0)
-	_session_coins += coin_gain
+	if _mode == "timer":
+		coin_gain = 8 + (3 if _streak >= 3 else 0) + (2 if _blitz_phase == 2 else 0)
+		if _blitz_phase == 3:
+			coin_gain *= 2
+
+	var milestone_coins: int = 0
+	if _mode == "timer" and _solved_count % 10 == 0:
+		if _solved_count == 10:
+			milestone_coins = 25
+		elif _solved_count == 20:
+			milestone_coins = 50
+		else:
+			milestone_coins = 100
+
+	_session_coins += coin_gain + milestone_coins
+
+	var gained_skip: bool = false
+	if _mode == "timer" and _solved_count % SOLVES_PER_SKIP == 0 and _skips_left < MAX_SKIP_CHARGES:
+		_skips_left += 1
+		gained_skip = true
+		_refresh_skip_ui()
+		_pop_node(_skip_btn)
 
 	_score_label.text = "Score: %d" % _score
 	_coins_label.text = "+%d" % _session_coins
 	_update_streak_ui()
 
 	_expression_label.text = _current_question.expression_text.replace("?", str(_current_question.correct_answer))
-	_set_feedback("+%d pts  •  +%d coins!" % [pts, coin_gain], Color(0.82, 0.96, 0.84, 1.0))
-	_talker.react_happy()
-	CelebrationFX.spawn_sparkles(self, _hero_card.global_position + _hero_card.size * 0.5)
-	CelebrationFX.spawn_floating_text(
-		self,
-		_hero_card.global_position + Vector2(_hero_card.size.x * 0.5, 16.0),
-		"+%d!" % pts
-	)
+	var fb_text: String = "+%d pts  •  +%d coins!" % [pts, coin_gain]
+	if not speed_tag.is_empty():
+		fb_text = "%s  +%d pts  •  +%d coins!" % [speed_tag, pts, coin_gain]
+	if milestone_coins > 0:
+		fb_text = "%d SOLVED CHEST! +%d bonus coins!" % [_solved_count, milestone_coins]
+	elif gained_skip:
+		fb_text += "  •  +1 Skip!"
+	_set_feedback(fb_text, Color(0.82, 0.96, 0.84, 1.0))
 
-	var delay: float = 0.35 if _mode == "timer" else 0.70
+	var hero_center: Vector2 = _hero_card.global_position + _hero_card.size * 0.5
+	if milestone_coins > 0:
+		_talker.react_dance()
+		GameState.play_sfx(&"win", -3.0)
+		CelebrationFX.spawn_confetti_burst(self, hero_center, 22)
+		CelebrationFX.spawn_ring_burst(self, hero_center, Color(1.0, 0.82, 0.24, 1.0), 80.0)
+		CelebrationFX.spawn_floating_text(
+			self,
+			hero_center + Vector2(0.0, -24.0),
+			"%d SOLVED! +%d COINS!" % [_solved_count, milestone_coins],
+			Color(1.0, 0.78, 0.16, 1.0)
+		)
+	else:
+		_talker.react_happy()
+		CelebrationFX.spawn_sparkles(self, hero_center)
+		if speed_bonus >= 100:
+			CelebrationFX.spawn_ring_burst(self, hero_center, Color(1.0, 0.84, 0.28, 1.0), 54.0)
+		var float_label: String = "+%d!" % pts if speed_tag.is_empty() else "%s +%d!" % [speed_tag, pts]
+		var float_color: Color = Color(1.0, 0.72, 0.16, 1.0) if not speed_tag.is_empty() else Color(0.20, 0.74, 0.44, 1.0)
+		CelebrationFX.spawn_floating_text(
+			self,
+			_hero_card.global_position + Vector2(_hero_card.size.x * 0.5, 16.0),
+			float_label,
+			float_color
+		)
+
+	var delay: float = 0.26 if _mode == "timer" else 0.70
 	if GameState.reduce_motion:
-		delay = 0.28
+		delay = 0.22 if _mode == "timer" else 0.28
 	await get_tree().create_timer(delay).timeout
 	if is_inside_tree() and not _run_finished:
 		_load_next_question()
@@ -533,6 +701,7 @@ func _finish_timer_run() -> void:
 	_round_locked = true
 	_number_pad.lock_and_clear()
 	_hint_btn.disabled = true
+	_skip_btn.disabled = true
 	_menu_btn.disabled = true
 
 	GameState.play_times_up_music()
@@ -557,6 +726,7 @@ func _finish_endless_run() -> void:
 	_round_locked = true
 	_number_pad.lock_and_clear()
 	_hint_btn.disabled = true
+	_skip_btn.disabled = true
 	_menu_btn.disabled = true
 
 	_expression_label.text = _current_question.expression_text.replace("?", str(_current_question.correct_answer))

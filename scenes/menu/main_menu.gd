@@ -15,6 +15,7 @@ const CROWN_ICON: Texture2D = preload("res://assets/art/stickers/sticker_crown.s
 const SPARKLE_ICON: Texture2D = preload("res://assets/art/sparkle.svg")
 const STAR_RAINBOW: Texture2D = preload("res://assets/ui/star_rainbow.svg")
 
+@onready var _sky_bg: Control = $SkyBackground
 @onready var _coins_label: Label = %CoinsLabel
 @onready var _stars_label: Label = %StarsLabel
 @onready var _badge_icon: StickerView = %BadgeIcon
@@ -37,11 +38,14 @@ var _champion_crown: TextureRect
 var _champion_sparkles: Array[TextureRect] = []
 var _champion_time: float = 0.0
 var _trick_index: int = 0
+var _gold_fg_fx: MenuGoldFX
+var _active_gold_fx: String = ""
 
 
 func _ready() -> void:
 	GameState.set_bgm_context(&"menu")
 	_is_completed = GameState.is_game_completed()
+	_setup_gold_menu_layers()
 	_update_stats(GameState.coins, GameState.stars)
 	GameState.stats_changed.connect(_update_stats)
 	_configure_challenges_button()
@@ -59,6 +63,45 @@ func _ready() -> void:
 	if not GameState.reduce_motion:
 		_play_entrance()
 	_say_welcome()
+
+
+func _setup_gold_menu_layers() -> void:
+	# Background world theme is handled globally by SkyBackground; add subtle foreground drift on MainMenu.
+	_gold_fg_fx = MenuGoldFX.new()
+	add_child(_gold_fg_fx)
+
+
+func _apply_gold_menu_theme() -> void:
+	var fx_theme: String = GameState.get_sticker_menu_fx(GameState.equipped_sticker)
+	_active_gold_fx = fx_theme
+	if _sky_bg != null and _sky_bg.has_method("apply_gold_theme"):
+		_sky_bg.apply_gold_theme(fx_theme)
+	if _gold_fg_fx != null:
+		_gold_fg_fx.setup_theme(fx_theme, true)
+
+	if not fx_theme.is_empty():
+		var gold_panel: StyleBoxFlat = StyleBoxFlat.new()
+		gold_panel.content_margin_left = 20.0
+		gold_panel.content_margin_top = 16.0
+		gold_panel.content_margin_right = 20.0
+		gold_panel.content_margin_bottom = 18.0
+		gold_panel.bg_color = Color(1.0, 0.985, 0.92, 0.97)
+		gold_panel.border_width_left = 5
+		gold_panel.border_width_top = 5
+		gold_panel.border_width_right = 5
+		gold_panel.border_width_bottom = 9
+		gold_panel.border_color = Color(0.88, 0.60, 0.06, 1.0)
+		gold_panel.corner_radius_top_left = 26
+		gold_panel.corner_radius_top_right = 26
+		gold_panel.corner_radius_bottom_right = 26
+		gold_panel.corner_radius_bottom_left = 26
+		_menu_panel.add_theme_stylebox_override("panel", gold_panel)
+		if not _is_completed:
+			_mascot_card.add_theme_stylebox_override("panel", gold_panel.duplicate())
+	else:
+		_menu_panel.remove_theme_stylebox_override("panel")
+		if not _is_completed:
+			_mascot_card.remove_theme_stylebox_override("panel")
 
 
 func _configure_challenges_button() -> void:
@@ -185,12 +228,11 @@ func _setup_champion_pip() -> void:
 func _play_champion_entrance() -> void:
 	if not is_inside_tree():
 		return
-	_mascot.pivot_offset = _mascot.size * 0.5
-	var flip: Tween = create_tween()
-	flip.tween_interval(0.35)
-	flip.tween_property(_mascot, "rotation", TAU, 0.65).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	flip.tween_callback(func() -> void: _mascot.rotation = 0.0)
-	CelebrationFX.spawn_confetti_burst(self, _mascot.global_position + _mascot.size * 0.5, 20)
+	await get_tree().create_timer(0.32).timeout
+	if not is_inside_tree():
+		return
+	_talker.react_spin_hop()
+	CelebrationFX.spawn_confetti_burst(self, _mascot.global_position + _mascot.size * 0.5, 22)
 
 
 func _process(delta: float) -> void:
@@ -213,6 +255,12 @@ func _process(delta: float) -> void:
 func _say_welcome() -> void:
 	if _is_completed:
 		_talker.say("YOU BEAT ALL 10 ACTIVITIES!\nTap me or enter Challenges!")
+	elif _active_gold_fx == "aurora":
+		_talker.say("Whoa! Your Aurora Crown\nlights up the whole sky!")
+	elif _active_gold_fx == "meteor":
+		_talker.say("Look! Shooting stars from\nyour Starfall Comet!")
+	elif _active_gold_fx == "blossom":
+		_talker.say("Golden blossoms drifting\nacross our cozy menu!")
 	elif GameState.stars >= 9:
 		_talker.say("Look at all %d stars!\nYou're a math superstar!" % GameState.stars)
 	elif GameState.total_solved > 0:
@@ -234,9 +282,21 @@ func _on_mascot_card_clicked(event: InputEvent) -> void:
 		"Mistakes just mean\nwe're learning!",
 		"Check Progress & Sticker\nShop sometime!",
 		"Every puzzle earns\nyou shiny coins!",
-		"Let's visit The Little\nShop or Puzzle Doors!",
+		"Try Timer Blitz or Endless\nin Challenges!",
 	]
-	_talker.react_happy()
+	var center: Vector2 = _mascot.global_position + _mascot.size * 0.5
+	match _greeting_index % 4:
+		0:
+			_talker.react_happy()
+			CelebrationFX.spawn_sparkles(self, center)
+		1:
+			_talker.react_dance()
+			CelebrationFX.spawn_ring_burst(self, center, Color(1.0, 0.84, 0.35, 0.75), 76.0)
+		2:
+			_talker.react_curious()
+		3:
+			_talker.react_spin_hop()
+			CelebrationFX.spawn_sparkles(self, center)
 	_talker.say(lines[_greeting_index % lines.size()])
 	_greeting_index += 1
 
@@ -248,26 +308,24 @@ func _play_champion_party_trick() -> void:
 		"You mastered all 8 levels\nacross all 10 activities!",
 	]
 	var center: Vector2 = _mascot.global_position + _mascot.size * 0.5
-	_talker.react_happy()
 	_talker.say(lines[_trick_index % lines.size()])
 
 	if not GameState.reduce_motion:
-		_mascot.pivot_offset = _mascot.size * 0.5
 		match _trick_index % 3:
 			0:
-				var tw: Tween = create_tween()
-				tw.tween_property(_mascot, "rotation", TAU, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-				tw.tween_callback(func() -> void: _mascot.rotation = 0.0)
-				CelebrationFX.spawn_confetti_burst(self, center, 18)
+				_talker.react_spin_hop()
+				CelebrationFX.spawn_confetti_burst(self, center, 22)
 			1:
+				_talker.react_dance()
 				CelebrationFX.spawn_sparkles(self, center)
-				CelebrationFX.spawn_floating_text(self, center - Vector2(0, 40), "MATH CHAMPION!")
+				CelebrationFX.spawn_floating_text(self, center - Vector2(0, 42), "MATH CHAMPION!")
 			2:
+				_talker.react_happy()
 				if _champion_crown != null:
 					var tw_c: Tween = create_tween()
-					tw_c.tween_property(_champion_crown, "position:y", -58.0, 0.22).set_ease(Tween.EASE_OUT)
+					tw_c.tween_property(_champion_crown, "position:y", -60.0, 0.22).set_ease(Tween.EASE_OUT)
 					tw_c.tween_property(_champion_crown, "position:y", -24.0, 0.26).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-				CelebrationFX.spawn_sparkles(self, center)
+				CelebrationFX.spawn_confetti_burst(self, center, 16)
 	_trick_index += 1
 
 
@@ -291,6 +349,7 @@ func _update_stats(new_coins: int, new_stars: int) -> void:
 		_badge_icon.visible = true
 	else:
 		_badge_icon.visible = false
+	_apply_gold_menu_theme()
 
 
 func _setup_keyboard_navigation() -> void:
@@ -324,8 +383,7 @@ func _on_play_pressed() -> void:
 
 
 func _on_challenges_pressed() -> void:
-	if _is_completed:
-		GameState.change_scene(CHALLENGES_SCENE)
+	GameState.change_scene(CHALLENGES_SCENE)
 
 
 func _on_progress_pressed() -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Theme" path="res://assets/ui/game_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scenes/challenges/challenge_play.gd" id="2_gd"]
@@ -106,6 +106,38 @@ corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_phase"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.84, 0.96, 0.88, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 5
+border_color = Color(0.184314, 0.282353, 0.345098, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skip_btn"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(0.78, 0.92, 1, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 7
+border_color = Color(0.184314, 0.282353, 0.345098, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
 [node name="ChallengePlay" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -173,6 +205,17 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "1:30"
+
+[node name="PhasePanel" type="PanelContainer" parent="MarginContainer/MainVBox/TopBar/StatusBarCard/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_phase")
+
+[node name="PhaseLabel" type="Label" parent="MarginContainer/MainVBox/TopBar/StatusBarCard/Row/PhasePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "WARM-UP 1x"
 
 [node name="HeartsRow" type="HBoxContainer" parent="MarginContainer/MainVBox/TopBar/StatusBarCard/Row"]
 unique_name_in_owner = true
@@ -334,7 +377,7 @@ autowrap_mode = 2
 
 [node name="HintButton" type="Button" parent="MarginContainer/MainVBox/BodyRow/Stage/FeedbackRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 0)
+custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_hint_btn")
 text = "Hint"
@@ -342,6 +385,16 @@ icon = ExtResource("7_bulb")
 expand_icon = true
 script = ExtResource("4_juicy")
 press_sfx = &"hint"
+
+[node name="SkipButton" type="Button" parent="MarginContainer/MainVBox/BodyRow/Stage/FeedbackRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(126, 0)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_skip_btn")
+text = "Skip (1)"
+script = ExtResource("4_juicy")
+press_sfx = &"toggle"
 
 [node name="NumberPad" parent="MarginContainer/MainVBox/BodyRow" instance=ExtResource("8_numpad")]
 unique_name_in_owner = true

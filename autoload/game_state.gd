@@ -5,6 +5,7 @@
 extends Node
 
 const SAVE_PATH: String = "user://save_data.cfg"
+const INTRO_SCENE_PATH: String = "res://scenes/intro/studio_intro.tscn"
 const MAX_ACTIVITY_TIER: int = 8
 const FADE_COLOR: Color = Color(0.184314, 0.282353, 0.345098, 1.0) # Dark teal #2F4858
 const FADE_DURATION: float = 0.18
@@ -55,6 +56,9 @@ const STICKER_CATALOG: Array[Dictionary] = [
 	{"id": "crystal_butterfly", "name": "Crystal Wing", "cost": 270, "icon": "res://assets/art/stickers/sticker_crystal_butterfly.svg", "animated": true, "anim_style": "flutter"},
 	{"id": "prism_owl", "name": "Prism Owl", "cost": 320, "icon": "res://assets/art/stickers/sticker_prism_owl.svg", "animated": true, "anim_style": "rainbow"},
 	{"id": "phoenix", "name": "Golden Phoenix", "cost": 360, "icon": "res://assets/art/stickers/sticker_phoenix.svg", "animated": true, "anim_style": "flame"},
+	{"id": "gold_aurora", "name": "Aurora Crown", "cost": 550, "icon": "res://assets/art/stickers/sticker_gold_aurora.svg", "animated": true, "gold": true, "anim_style": "gold_aurora", "menu_fx": "aurora"},
+	{"id": "gold_celestial", "name": "Starfall Comet", "cost": 700, "icon": "res://assets/art/stickers/sticker_gold_celestial.svg", "animated": true, "gold": true, "anim_style": "gold_celestial", "menu_fx": "meteor"},
+	{"id": "gold_sakura", "name": "Golden Blossom", "cost": 900, "icon": "res://assets/art/stickers/sticker_gold_sakura.svg", "animated": true, "gold": true, "anim_style": "gold_sakura", "menu_fx": "blossom"},
 ]
 
 const RESOLUTION_PRESETS: Array[Dictionary] = [
@@ -221,9 +225,12 @@ func _setup_bgm() -> void:
 	_timer_fast_stream = _load_bgm_stream(TIMER_FAST_BGM_PATH)
 	_endless_bgm_stream = _load_bgm_stream(ENDLESS_BGM_PATH)
 	_times_up_stream = _load_one_shot_stream(TIMES_UP_OST_PATH)
+	var starts_with_intro: bool = str(ProjectSettings.get_setting("application/run/main_scene", "")) == INTRO_SCENE_PATH
 	if _menu_bgm_stream != null:
 		_bgm_player.stream = _menu_bgm_stream
-		if music_enabled:
+		if starts_with_intro:
+			_bgm_context = &"silent"
+		elif music_enabled:
 			_bgm_player.play()
 	else:
 		push_warning("GameState: Missing BGM at %s" % BGM_PATH)
@@ -336,6 +343,11 @@ func set_bgm_context(context: StringName) -> void:
 		_bgm_cross_player.stop()
 	_is_fading_bgm = false
 
+	if context == &"silent":
+		if _bgm_player.playing:
+			_bgm_player.stop()
+		return
+
 	if not music_enabled:
 		if target_stream != null and _bgm_player.stream != target_stream:
 			_bgm_player.stream = target_stream
@@ -346,9 +358,10 @@ func set_bgm_context(context: StringName) -> void:
 		return
 
 	# Sync-matched crossfade when escalating from normal to fast timer track at 30s remaining.
+	# Seek 3 seconds backward on the fast track so its 88s climax finishes smoothly at 0:00.
 	if prev_context == &"timer_normal" and context == &"timer_fast":
 		if _bgm_player.playing and _bgm_cross_player != null:
-			_crossfade_synced_stream(target_stream, target_db)
+			_crossfade_synced_stream(target_stream, target_db, -3.0)
 			return
 
 	# Same stream (e.g. secret rare theme active): just smoothly adjust volume for gameplay focus.
@@ -372,8 +385,8 @@ func set_bgm_context(context: StringName) -> void:
 	_bgm_fade_tween.tween_callback(func() -> void: _is_fading_bgm = false)
 
 
-func _crossfade_synced_stream(target_stream: AudioStream, target_db: float) -> void:
-	var pos: float = _bgm_player.get_playback_position() + AudioServer.get_time_since_last_mix()
+func _crossfade_synced_stream(target_stream: AudioStream, target_db: float, seek_offset_sec: float = 0.0) -> void:
+	var pos: float = _bgm_player.get_playback_position() + AudioServer.get_time_since_last_mix() + seek_offset_sec
 	var target_len: float = target_stream.get_length()
 	if target_len > 0.1:
 		pos = fmod(maxf(0.0, pos), target_len)
@@ -792,6 +805,16 @@ func get_sticker_info(sticker_id: String) -> Dictionary:
 func is_sticker_animated(sticker_id: String) -> bool:
 	var item: Dictionary = get_sticker_info(sticker_id)
 	return bool(item.get("animated", false))
+
+
+func is_sticker_gold(sticker_id: String) -> bool:
+	var item: Dictionary = get_sticker_info(sticker_id)
+	return bool(item.get("gold", false))
+
+
+func get_sticker_menu_fx(sticker_id: String) -> String:
+	var item: Dictionary = get_sticker_info(sticker_id)
+	return str(item.get("menu_fx", ""))
 
 
 func get_sticker_icon_path(sticker_id: String) -> String:

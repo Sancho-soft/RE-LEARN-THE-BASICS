@@ -149,7 +149,7 @@ func _rebuild_sticker_grid() -> void:
 
 	_prev_sticker_btn.disabled = _sticker_page <= 0
 	_next_sticker_btn.disabled = _sticker_page >= _sticker_page_count - 1
-	var page_themes: Array[String] = ["Cozy Classics", "Deluxe Friends", "Animated Legends"]
+	var page_themes: Array[String] = ["Cozy Classics", "Deluxe Friends", "Legends & Gold Aura"]
 	var page_theme: String = page_themes[_sticker_page] if _sticker_page < page_themes.size() else "Deluxe Stickers"
 	_sticker_page_label.text = "Page %d / %d • %s" % [_sticker_page + 1, _sticker_page_count, page_theme]
 
@@ -159,6 +159,7 @@ func _rebuild_sticker_grid() -> void:
 		var sname: String = str(item["name"])
 		var cost: int = int(item["cost"])
 		var is_animated: bool = bool(item.get("animated", false))
+		var is_gold: bool = bool(item.get("gold", false))
 		var unlocked: bool = sid in GameState.unlocked_stickers
 		var equipped: bool = GameState.equipped_sticker == sid
 
@@ -169,12 +170,27 @@ func _rebuild_sticker_grid() -> void:
 		card_style.content_margin_top = 8.0
 		card_style.content_margin_right = 10.0
 		card_style.content_margin_bottom = 8.0
-		card_style.bg_color = Color(0.96, 0.92, 1.0, 1.0) if is_animated else Color(1.0, 0.985, 0.94, 1.0)
-		card_style.border_width_left = 4
-		card_style.border_width_top = 4
-		card_style.border_width_right = 4
-		card_style.border_width_bottom = 6
-		card_style.border_color = Color(0.55, 0.30, 0.88, 1.0) if is_animated else Color(0.184314, 0.282353, 0.345098, 1.0)
+		if is_gold:
+			card_style.bg_color = Color(1.0, 0.955, 0.80, 1.0)
+			card_style.border_width_left = 5
+			card_style.border_width_top = 5
+			card_style.border_width_right = 5
+			card_style.border_width_bottom = 7
+			card_style.border_color = Color(0.86, 0.56, 0.04, 1.0)
+		elif is_animated:
+			card_style.bg_color = Color(0.96, 0.92, 1.0, 1.0)
+			card_style.border_width_left = 4
+			card_style.border_width_top = 4
+			card_style.border_width_right = 4
+			card_style.border_width_bottom = 6
+			card_style.border_color = Color(0.55, 0.30, 0.88, 1.0)
+		else:
+			card_style.bg_color = Color(1.0, 0.985, 0.94, 1.0)
+			card_style.border_width_left = 4
+			card_style.border_width_top = 4
+			card_style.border_width_right = 4
+			card_style.border_width_bottom = 6
+			card_style.border_color = Color(0.184314, 0.282353, 0.345098, 1.0)
 		card_style.corner_radius_top_left = 20
 		card_style.corner_radius_top_right = 20
 		card_style.corner_radius_bottom_right = 20
@@ -187,18 +203,36 @@ func _rebuild_sticker_grid() -> void:
 
 		var badge_lbl: Label = Label.new()
 		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badge_lbl.add_theme_font_size_override("font_size", 12)
-		if is_animated:
-			badge_lbl.text = "ANIMATED"
-			badge_lbl.add_theme_color_override("font_color", Color(0.55, 0.30, 0.88, 1.0))
+		badge_lbl.add_theme_font_size_override("font_size", 11)
+		if is_gold:
+			var gold_names: Dictionary = {
+				"gold_aurora": "GOLD • WORLD AURORA",
+				"gold_celestial": "GOLD • WORLD METEOR",
+				"gold_sakura": "GOLD • WORLD BLOSSOM",
+			}
+			var anim_key: String = str(item.get("anim_style", "gold_aurora"))
+			badge_lbl.text = str(gold_names.get(anim_key, "GOLD PREMIUM"))
+			badge_lbl.add_theme_color_override("font_color", Color(0.74, 0.42, 0.0, 1.0))
+		elif is_animated:
+			var style_names: Dictionary = {
+				"comet": "COMET TRAIL",
+				"orbit": "3D ORBIT",
+				"float": "NEBULA FLOAT",
+				"flutter": "WING FLUTTER",
+				"rainbow": "PRISM RAYS",
+				"flame": "SOLAR FLAME",
+			}
+			var anim_key: String = str(item.get("anim_style", "float"))
+			badge_lbl.text = str(style_names.get(anim_key, "ANIMATED"))
+			badge_lbl.add_theme_color_override("font_color", Color(0.55, 0.28, 0.88, 1.0))
 		else:
-			badge_lbl.text = "STICKER"
-			badge_lbl.add_theme_color_override("font_color", Color(0.32, 0.42, 0.48, 0.7))
+			badge_lbl.text = "COZY STICKER"
+			badge_lbl.add_theme_color_override("font_color", Color(0.32, 0.42, 0.48, 0.72))
 
 		var icon_view: StickerView = StickerView.new()
 		vbox.add_child(badge_lbl)
 		vbox.add_child(icon_view)
-		icon_view.setup_sticker(sid, Vector2(56, 56), not unlocked, equipped)
+		icon_view.setup_sticker(sid, Vector2(58, 58), not unlocked, equipped or is_gold)
 
 		var name_lbl: Label = Label.new()
 		name_lbl.text = sname
@@ -214,25 +248,30 @@ func _rebuild_sticker_grid() -> void:
 			btn.disabled = true
 		elif unlocked:
 			btn.text = "Pin Badge"
-			btn.pressed.connect(_on_equip_sticker.bind(sid))
+			btn.pressed.connect(_on_equip_sticker.bind(sid, card))
 		elif GameState.coins >= cost:
 			btn.icon = COIN_ICON
 			btn.expand_icon = true
 			btn.text = "Buy %d" % cost
-			btn.pressed.connect(_on_buy_sticker.bind(sid))
+			btn.pressed.connect(_on_buy_sticker.bind(sid, card))
 		else:
 			btn.icon = COIN_ICON
 			btn.expand_icon = true
 			btn.text = "%d" % cost
 			btn.disabled = true
 
-		if is_animated and not equipped:
+		if is_animated and not equipped and not is_gold:
 			card.mouse_entered.connect(func() -> void: icon_view.set_anim_active(true))
 			card.mouse_exited.connect(func() -> void: icon_view.set_anim_active(false))
 			btn.mouse_entered.connect(func() -> void: icon_view.set_anim_active(true))
 			btn.mouse_exited.connect(func() -> void: icon_view.set_anim_active(false))
 			btn.focus_entered.connect(func() -> void: icon_view.set_anim_active(true))
 			btn.focus_exited.connect(func() -> void: icon_view.set_anim_active(false))
+		elif not is_animated:
+			card.mouse_entered.connect(func() -> void: icon_view.set_hover_lift(true))
+			card.mouse_exited.connect(func() -> void: icon_view.set_hover_lift(false))
+			btn.mouse_entered.connect(func() -> void: icon_view.set_hover_lift(true))
+			btn.mouse_exited.connect(func() -> void: icon_view.set_hover_lift(false))
 
 		vbox.add_child(name_lbl)
 		vbox.add_child(btn)
@@ -240,14 +279,31 @@ func _rebuild_sticker_grid() -> void:
 		_sticker_grid.add_child(card)
 
 
-func _on_buy_sticker(sid: String) -> void:
+func _on_buy_sticker(sid: String, card: Control = null) -> void:
+	var fx_pos: Vector2 = card.global_position + card.size * 0.5 if card != null else size * 0.5
+	var is_gold: bool = GameState.is_sticker_gold(sid)
 	if GameState.unlock_sticker(sid):
-		GameState.play_sfx(&"correct")
+		GameState.play_sfx(&"win" if is_gold else &"correct")
+		CelebrationFX.spawn_sparkles(self, fx_pos)
+		if is_gold:
+			CelebrationFX.spawn_confetti_burst(self, fx_pos, 26)
+			CelebrationFX.spawn_ring_burst(self, fx_pos, Color(1.0, 0.82, 0.18, 0.95), 90.0)
+			CelebrationFX.spawn_floating_text(self, fx_pos - Vector2(0, 18), "GOLD WORLD FX UNLOCKED!", Color(1.0, 0.78, 0.12, 1.0))
+		else:
+			CelebrationFX.spawn_floating_text(self, fx_pos - Vector2(0, 16), "UNLOCKED!", Color(0.68, 0.44, 1.0, 1.0))
 
 
-func _on_equip_sticker(sid: String) -> void:
+func _on_equip_sticker(sid: String, card: Control = null) -> void:
+	var fx_pos: Vector2 = card.global_position + card.size * 0.5 if card != null else size * 0.5
+	var is_gold: bool = GameState.is_sticker_gold(sid)
 	GameState.equip_sticker(sid)
 	GameState.play_sfx(&"toggle")
+	if is_gold:
+		CelebrationFX.spawn_ring_burst(self, fx_pos, Color(1.0, 0.80, 0.16, 0.95), 76.0)
+		CelebrationFX.spawn_sparkles(self, fx_pos)
+		CelebrationFX.spawn_floating_text(self, fx_pos - Vector2(0, 14), "WORLD FX ACTIVE!", Color(1.0, 0.78, 0.12, 1.0))
+	else:
+		CelebrationFX.spawn_ring_burst(self, fx_pos, Color(1.0, 0.84, 0.35, 0.85), 58.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:

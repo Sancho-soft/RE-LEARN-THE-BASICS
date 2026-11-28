@@ -5,3 +5,5 @@
 # Local AI skills & temp export artifacts
 .agents/
 *.TMP
+Tester Build/
+*.rar

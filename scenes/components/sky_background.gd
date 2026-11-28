@@ -4,13 +4,20 @@ extends Control
 
 @export var cloud_speeds: Array[float] = [24.0, 16.0, 30.0, 19.0]
 
+@onready var _sky_color: ColorRect = $SkyColor
 @onready var _clouds_layer: Control = $CloudsLayer
 @onready var _birds_layer: Control = $BirdsLayer
 @onready var _sun: TextureRect = $Sun
+@onready var _hills: TextureRect = $Hills
+
+const DEFAULT_SKY_COLOR: Color = Color(0.556863, 0.792157, 0.901961, 1.0)
 
 var _time: float = 0.0
 var _cloud_base_y: Array[float] = []
 var _bird_base_y: Array[float] = []
+var _gold_bg_fx: MenuGoldFX
+var _gold_fg_fx: MenuGoldFX
+var _active_theme: String = "__init__"
 
 
 func _ready() -> void:
@@ -24,8 +31,69 @@ func _ready() -> void:
 			ctrl.pivot_offset = ctrl.size * 0.5
 			_bird_base_y.append(ctrl.position.y)
 
+	_gold_bg_fx = MenuGoldFX.new()
+	add_child(_gold_bg_fx)
+	move_child(_gold_bg_fx, 1) # Right above SkyColor, behind Sun, Clouds, Birds, and Hills
+
+	_gold_fg_fx = MenuGoldFX.new()
+	add_child(_gold_fg_fx) # In front of Hills & Clouds on every screen for petals/sparkles depth!
+
 	GameState.settings_changed.connect(_apply_motion_setting)
+	GameState.stats_changed.connect(_on_stats_changed)
 	_apply_motion_setting()
+	_sync_gold_theme()
+
+
+func _on_stats_changed(_c: int, _s: int) -> void:
+	_sync_gold_theme()
+
+
+func _sync_gold_theme() -> void:
+	var fx_theme: String = GameState.get_sticker_menu_fx(GameState.equipped_sticker)
+	if fx_theme == _active_theme:
+		return
+	apply_gold_theme(fx_theme)
+
+
+func apply_gold_theme(theme_id: String) -> void:
+	_active_theme = theme_id
+	if _gold_bg_fx != null:
+		_gold_bg_fx.setup_theme(theme_id, false)
+	if _gold_fg_fx != null:
+		_gold_fg_fx.setup_theme(theme_id, true)
+	match theme_id:
+		"aurora":
+			# Arctic Northern Lights night sky
+			_sky_color.color = Color(0.06, 0.11, 0.24, 1.0)
+			_sun.visible = false
+			_clouds_layer.modulate = Color(0.58, 0.76, 0.95, 0.42)
+			_birds_layer.visible = false
+			_hills.modulate = Color(0.42, 0.66, 0.80, 1.0)
+		"meteor":
+			# Cosmic Starfall royal twilight sky
+			_sky_color.color = Color(0.09, 0.06, 0.22, 1.0)
+			_sun.visible = false
+			_clouds_layer.modulate = Color(0.76, 0.60, 0.94, 0.34)
+			_birds_layer.visible = false
+			_hills.modulate = Color(0.46, 0.38, 0.68, 1.0)
+		"blossom":
+			# Golden-hour Sakura Sunset sky
+			_sky_color.color = Color(0.98, 0.70, 0.58, 1.0)
+			_sun.visible = true
+			_sun.modulate = Color(1.0, 0.94, 0.70, 1.0)
+			_clouds_layer.modulate = Color(1.0, 0.88, 0.84, 0.88)
+			_birds_layer.visible = true
+			_birds_layer.modulate = Color(0.96, 0.72, 0.58, 0.88)
+			_hills.modulate = Color(1.0, 0.78, 0.70, 1.0)
+		_:
+			# Classic cozy daytime sky
+			_sky_color.color = DEFAULT_SKY_COLOR
+			_sun.visible = true
+			_sun.modulate = Color.WHITE
+			_clouds_layer.modulate = Color.WHITE
+			_birds_layer.visible = true
+			_birds_layer.modulate = Color.WHITE
+			_hills.modulate = Color.WHITE
 
 
 # With Reduce Motion on, the sky becomes a calm still picture.

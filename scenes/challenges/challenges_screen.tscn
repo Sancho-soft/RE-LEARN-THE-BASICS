@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Theme" path="res://assets/ui/game_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scenes/challenges/challenges_screen.gd" id="2_gd"]
@@ -6,24 +6,25 @@
 [ext_resource type="Script" path="res://scenes/components/juicy_button.gd" id="4_juicy"]
 [ext_resource type="Texture2D" path="res://assets/ui/coin.svg" id="5_coin"]
 [ext_resource type="Texture2D" path="res://assets/ui/star_rainbow.svg" id="6_star_rb"]
-[ext_resource type="Texture2D" path="res://assets/art/sun.svg" id="7_sun"]
-[ext_resource type="Texture2D" path="res://assets/art/stickers/sticker_rocket.svg" id="8_rocket"]
+[ext_resource type="Texture2D" path="res://assets/art/challenges_banner.png" id="7_banner"]
+[ext_resource type="Texture2D" path="res://assets/art/challenge_timer.png" id="8_timer_icon"]
+[ext_resource type="Texture2D" path="res://assets/art/challenge_endless.png" id="9_endless_icon"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_title_pill"]
-content_margin_left = 30.0
-content_margin_top = 10.0
-content_margin_right = 30.0
-content_margin_bottom = 12.0
-bg_color = Color(0.96, 0.92, 1, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 7
-border_color = Color(0.45, 0.25, 0.78, 1)
-corner_radius_top_left = 26
-corner_radius_top_right = 26
-corner_radius_bottom_right = 26
-corner_radius_bottom_left = 26
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subtitle_pill"]
+content_margin_left = 26.0
+content_margin_top = 8.0
+content_margin_right = 26.0
+content_margin_bottom = 10.0
+bg_color = Color(1, 0.972549, 0.905882, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 5
+border_color = Color(0.184314, 0.282353, 0.345098, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_timer_card"]
 content_margin_left = 26.0
@@ -94,13 +95,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 42
-theme_override_constants/margin_top = 24
+theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 42
-theme_override_constants/margin_bottom = 28
+theme_override_constants/margin_bottom = 22
 
 [node name="MainVBox" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 14
 
 [node name="TopBar" type="HBoxContainer" parent="MarginContainer/MainVBox"]
 layout_mode = 2
@@ -118,17 +119,14 @@ text = "← Menu"
 script = ExtResource("4_juicy")
 press_sfx = &"back"
 
-[node name="TitlePill" type="PanelContainer" parent="MarginContainer/MainVBox/TopBar"]
+[node name="TitleBanner" type="TextureRect" parent="MarginContainer/MainVBox/TopBar"]
+custom_minimum_size = Vector2(560, 98)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_styles/panel = SubResource("StyleBoxFlat_title_pill")
-
-[node name="TitleLabel" type="Label" parent="MarginContainer/MainVBox/TopBar/TitlePill"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.25, 0.78, 1)
-theme_override_font_sizes/font_size = 32
-text = "CHAMPION CHALLENGES"
-horizontal_alignment = 1
+size_flags_vertical = 4
+texture = ExtResource("7_banner")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="RightSlot" type="HBoxContainer" parent="MarginContainer/MainVBox/TopBar"]
 layout_mode = 2
@@ -177,11 +175,16 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "0 / 240"
 
-[node name="SubtitleLabel" type="Label" parent="MarginContainer/MainVBox"]
+[node name="SubtitlePill" type="PanelContainer" parent="MarginContainer/MainVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.184314, 0.282353, 0.345098, 0.9)
-theme_override_font_sizes/font_size = 22
-text = "Unlocked by beating Level 8 in all 10 activities! Mix every math topic & set new records."
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_subtitle_pill")
+
+[node name="SubtitleLabel" type="Label" parent="MarginContainer/MainVBox/SubtitlePill"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.184314, 0.282353, 0.345098, 1)
+theme_override_font_sizes/font_size = 21
+text = "Test your mastery across all 10 math activities! Race the clock or survive Endless mode."
 horizontal_alignment = 1
 
 [node name="CenterRow" type="CenterContainer" parent="MarginContainer/MainVBox"]
@@ -195,20 +198,20 @@ alignment = 1
 
 [node name="TimerCard" type="PanelContainer" parent="MarginContainer/MainVBox/CenterRow/CardsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 390)
+custom_minimum_size = Vector2(450, 410)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_timer_card")
 
 [node name="VBox" type="VBoxContainer" parent="MarginContainer/MainVBox/CenterRow/CardsRow/TimerCard"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="MarginContainer/MainVBox/CenterRow/CardsRow/TimerCard/VBox"]
-custom_minimum_size = Vector2(92, 92)
+custom_minimum_size = Vector2(124, 124)
 layout_mode = 2
 size_flags_horizontal = 4
-texture = ExtResource("7_sun")
+texture = ExtResource("8_timer_icon")
 expand_mode = 1
 stretch_mode = 5
 
@@ -222,7 +225,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.24, 0.36, 0.44, 1)
 theme_override_font_sizes/font_size = 19
-text = "Race the clock for 90 seconds across all 10 math activities! Watch the music speed up at 30 seconds left!"
+text = "Race the clock for 90 seconds! Earn Speed Bonuses, Free Skips, Milestone Coins, and 2x FINAL FEVER in the last 30s!"
 horizontal_alignment = 1
 autowrap_mode = 2
 
@@ -246,20 +249,20 @@ press_sfx = &"start"
 
 [node name="EndlessCard" type="PanelContainer" parent="MarginContainer/MainVBox/CenterRow/CardsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 390)
+custom_minimum_size = Vector2(450, 410)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_timer_card")
 
 [node name="VBox" type="VBoxContainer" parent="MarginContainer/MainVBox/CenterRow/CardsRow/EndlessCard"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="MarginContainer/MainVBox/CenterRow/CardsRow/EndlessCard/VBox"]
-custom_minimum_size = Vector2(92, 92)
+custom_minimum_size = Vector2(124, 124)
 layout_mode = 2
 size_flags_horizontal = 4
-texture = ExtResource("8_rocket")
+texture = ExtResource("9_endless_icon")
 expand_mode = 1
 stretch_mode = 5
 

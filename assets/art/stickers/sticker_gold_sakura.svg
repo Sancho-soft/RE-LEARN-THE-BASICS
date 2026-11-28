@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="petalGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF4B8"/>
+      <stop offset="50%" stop-color="#FFCA58"/>
+      <stop offset="100%" stop-color="#FF8FB1"/>
+    </linearGradient>
+    <radialGradient id="coreGold" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#FFE052"/>
+      <stop offset="100%" stop-color="#E68A00"/>
+    </radialGradient>
+  </defs>
+  <!-- Soft golden halo -->
+  <circle cx="64" cy="64" r="48" fill="#FFE680" opacity="0.35"/>
+  <!-- 5 notched sakura petals in rose-gold -->
+  <g stroke="#2F4858" stroke-width="5" stroke-linejoin="round" fill="url(#petalGold)">
+    <path d="M64 60 C46 42, 42 18, 56 14 L64 22 L72 14 C86 18, 82 42, 64 60 Z"/>
+    <path d="M64 60 C46 42, 42 18, 56 14 L64 22 L72 14 C86 18, 82 42, 64 60 Z" transform="rotate(72 64 64)"/>
+    <path d="M64 60 C46 42, 42 18, 56 14 L64 22 L72 14 C86 18, 82 42, 64 60 Z" transform="rotate(144 64 64)"/>
+    <path d="M64 60 C46 42, 42 18, 56 14 L64 22 L72 14 C86 18, 82 42, 64 60 Z" transform="rotate(216 64 64)"/>
+    <path d="M64 60 C46 42, 42 18, 56 14 L64 22 L72 14 C86 18, 82 42, 64 60 Z" transform="rotate(288 64 64)"/>
+  </g>
+  <!-- Golden crystal flower heart -->
+  <circle cx="64" cy="64" r="17" fill="url(#coreGold)" stroke="#2F4858" stroke-width="5"/>
+  <polygon points="64,53 69,61 77,64 69,67 64,75 59,67 51,64 59,61" fill="#FFFCE6"/>
+  <!-- Drifting mini gold petal accents -->
+  <ellipse cx="106" cy="28" rx="9" ry="5" transform="rotate(-35 106 28)" fill="#FFD76B" stroke="#2F4858" stroke-width="3.5"/>
+  <ellipse cx="22" cy="100" rx="8" ry="4.5" transform="rotate(28 22 100)" fill="#FFA8C5" stroke="#2F4858" stroke-width="3.5"/>
+</svg>
