@@ -122,22 +122,6 @@ Preconfigured export presets are included in `export_presets.cfg` for:
 - **Linux** (`.x86_64` + `.pck`)
 - **Android** (`.apk`, Landscape / `gl_compatibility` mobile renderer)
 
----
-
-## Credits
-
-### Creators
-- **Tom Arizobal**
-- **Aldren Louie Reyes**
-
-### Testers
-- **Alex Andrew Beniga**
-- **John David Oquindo**
-- **Maverick Matillano**
-
-### Tester / Completed Game (100%)
-- **John Benedic Dutaro**
-
 <br/>
 
 <div align="center">
