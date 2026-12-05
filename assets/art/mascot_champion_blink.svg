@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 280" width="260" height="280">
+  <defs>
+    <linearGradient id="capeGradB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="55%" stop-color="#6D28D9"/>
+      <stop offset="100%" stop-color="#4C1D95"/>
+    </linearGradient>
+    <linearGradient id="crownGoldB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF5B8"/>
+      <stop offset="48%" stop-color="#FFD13B"/>
+      <stop offset="100%" stop-color="#E5980B"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="130" cy="260" rx="82" ry="14" fill="#2F4858" opacity="0.20"/>
+  <path d="M70 148 C34 176, 18 228, 30 250 C62 244, 96 254, 130 250 C164 254, 198 244, 230 250 C242 228, 226 176, 190 148 Z" fill="url(#capeGradB)" stroke="#2F4858" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M36 242 C66 236, 98 246, 130 242 C162 246, 194 236, 224 242" fill="none" stroke="#FFD166" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="48" cy="218" r="3.5" fill="#FFF3B0"/>
+  <circle cx="212" cy="218" r="3.5" fill="#FFF3B0"/>
+  <path d="M92 238 C86 252, 108 254, 110 238" fill="#FFD166" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M150 238 C152 254, 174 252, 168 238" fill="#FFD166" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M62 84 C52 50, 86 52, 94 74" fill="#219EBC" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M198 84 C208 50, 174 52, 166 74" fill="#219EBC" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M54 142 C24 152, 26 202, 60 206" fill="#219EBC" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M204 146 C236 120, 248 160, 212 182" fill="#219EBC" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="130" cy="154" rx="82" ry="90" fill="#219EBC" stroke="#2F4858" stroke-width="8"/>
+  <path d="M74 96 C88 74, 112 68, 132 68" fill="none" stroke="#8ECAE6" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="130" cy="182" rx="56" ry="52" fill="#FFF8E7" stroke="#2F4858" stroke-width="6"/>
+  <path d="M84 162 L170 218 L158 228 L76 174 Z" fill="#8B5CF6" stroke="#2F4858" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M84 167 L164 221" fill="none" stroke="#FFD166" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="98" cy="122" r="28" fill="#FFF8E7" stroke="#2F4858" stroke-width="6"/>
+  <circle cx="162" cy="122" r="28" fill="#FFF8E7" stroke="#2F4858" stroke-width="6"/>
+  <!-- Cozy Closed Blinking Eyelids -->
+  <path d="M84 123 Q98 132 112 123" fill="none" stroke="#2F4858" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M148 123 Q162 132 176 123" fill="none" stroke="#2F4858" stroke-width="6.5" stroke-linecap="round"/>
+  <ellipse cx="72" cy="144" rx="10" ry="6" fill="#FF6B6B" opacity="0.68"/>
+  <ellipse cx="188" cy="144" rx="10" ry="6" fill="#FF6B6B" opacity="0.68"/>
+  <path d="M118 132 Q130 126 142 132 Q130 154 118 132 Z" fill="#FFD166" stroke="#2F4858" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M68 156 Q130 180 192 156 Q186 178 130 192 Q74 178 68 156 Z" fill="#7C3AED" stroke="#2F4858" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M76 164 Q130 185 184 164" fill="none" stroke="#FFD166" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="130" cy="186" r="16" fill="url(#crownGoldB)" stroke="#2F4858" stroke-width="4.5"/>
+  <polygon points="130,175 133.5,182 141,183 135.5,188 137,196 130,192 123,196 124.5,188 119,183 126.5,182" fill="#FFFBE6" stroke="#2F4858" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M88 74 L82 32 L108 50 L130 18 L152 50 L178 32 L172 74 Z" fill="url(#crownGoldB)" stroke="#2F4858" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="88" y="64" width="84" height="15" rx="6" fill="#F59E0B" stroke="#2F4858" stroke-width="5.5"/>
+  <circle cx="82" cy="29" r="6" fill="#FFF8D2" stroke="#2F4858" stroke-width="4"/>
+  <circle cx="130" cy="14" r="7.5" fill="#FFF8D2" stroke="#2F4858" stroke-width="4.5"/>
+  <circle cx="178" cy="29" r="6" fill="#FFF8D2" stroke="#2F4858" stroke-width="4"/>
+  <polygon points="130,36 138,48 130,60 122,48" fill="#4CF2D4" stroke="#2F4858" stroke-width="3.5" stroke-linejoin="round"/>
+  <circle cx="105" cy="54" r="5" fill="#FF6B9D" stroke="#2F4858" stroke-width="3"/>
+  <circle cx="155" cy="54" r="5" fill="#A78BFA" stroke="#2F4858" stroke-width="3"/>
+  <line x1="98" y1="71.5" x2="162" y2="71.5" stroke="#FFF6C4" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

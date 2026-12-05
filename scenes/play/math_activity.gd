@@ -20,6 +20,19 @@ const MASCOT_TEX: Texture2D = preload("res://assets/art/mascot.svg")
 const MASCOT_TALK_TEX: Texture2D = preload("res://assets/art/mascot_talk.svg")
 const BALANCE_TEX: Texture2D = preload("res://assets/art/activity_balance.svg")
 const FORGE_TEX: Texture2D = preload("res://assets/art/activity_forge.svg")
+const GAME_THEME: Theme = preload("res://assets/ui/game_theme.tres")
+const JUICY_BUTTON_SCRIPT: Script = preload("res://scenes/components/juicy_button.gd")
+
+const FIRST_TIME_TIPS: Dictionary = {
+	"balance_scale": {
+		"title": "HOW TO PLAY: BALANCE SCALE",
+		"body": "Both sides of the scale must equal the exact same value!\n\nTap the +100, +10, +5, and +1 weight tokens on the right to build the missing number, then press CHECK!",
+	},
+	"number_forge": {
+		"title": "HOW TO PLAY: NUMBER FORGE",
+		"body": "Forge the secret number using glowing Base-10 Beads!\n\nTap the + / - buttons on the 100s, 10s, and 1s columns to light up the beads, then press CHECK!",
+	},
+}
 
 const ACTIVITY_CONFIG: Dictionary = {
 	"puzzle_doors": {
@@ -123,10 +136,13 @@ var _round_locked: bool = false
 var _session_coins: int = 0
 var _clean_answers: int = 0
 var _first_try_streak: int = 0
+var _best_streak: int = 0
+var _missed_questions: Array[Dictionary] = []
 var _last_answer: int = -1
 var _talker: TalkingAvatar
 var _pause_overlay: ActivityPauseOverlay
 var _mastery_pad: MasteryPad
+var _tip_layer: CanvasLayer
 
 
 func _ready() -> void:
@@ -155,6 +171,72 @@ func _ready() -> void:
 	_menu_btn.pressed.connect(_toggle_pause)
 	_hint_btn.pressed.connect(_on_hint_pressed)
 	_load_next_question()
+	if FIRST_TIME_TIPS.has(_activity_id) and not GameState.has_seen_tip(_activity_id):
+		call_deferred("_show_first_time_tip")
+
+
+func _show_first_time_tip() -> void:
+	if not FIRST_TIME_TIPS.has(_activity_id) or not is_inside_tree():
+		return
+	var tip: Dictionary = FIRST_TIME_TIPS[_activity_id]
+	_active_pad().call("set_locked", true)
+
+	_tip_layer = CanvasLayer.new()
+	_tip_layer.layer = 55
+	add_child(_tip_layer)
+
+	var root_ctrl: Control = Control.new()
+	root_ctrl.theme = GAME_THEME
+	root_ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tip_layer.add_child(root_ctrl)
+
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.08, 0.14, 0.22, 0.62)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	root_ctrl.add_child(bg)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_ctrl.add_child(center)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(600, 0)
+	center.add_child(card)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 14)
+	card.add_child(vbox)
+
+	var title: Label = Label.new()
+	title.text = str(tip["title"])
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color(0.45, 0.25, 0.78, 1.0))
+	vbox.add_child(title)
+
+	var body: Label = Label.new()
+	body.text = str(tip["body"])
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override("font_size", 21)
+	vbox.add_child(body)
+
+	var go_btn: Button = Button.new()
+	go_btn.text = "Got It! Let's Play!"
+	go_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go_btn.set_script(JUICY_BUTTON_SCRIPT)
+	go_btn.press_sfx = &"start"
+	go_btn.pressed.connect(func() -> void:
+		GameState.mark_tip_seen(_activity_id)
+		if _tip_layer != null and is_instance_valid(_tip_layer):
+			_tip_layer.queue_free()
+			_tip_layer = null
+		_active_pad().call("set_locked", _round_locked)
+	)
+	vbox.add_child(go_btn)
 
 
 func _setup_input_pad() -> void:
@@ -477,6 +559,7 @@ func _handle_correct_answer() -> void:
 
 	if _attempts_on_question == 0:
 		_first_try_streak += 1
+		_best_streak = maxi(_best_streak, _first_try_streak)
 	else:
 		_first_try_streak = 0
 
@@ -507,6 +590,12 @@ func _handle_correct_answer() -> void:
 func _handle_gentle_retry(submitted_value: int) -> void:
 	_attempts_on_question += 1
 	_first_try_streak = 0
+	if _attempts_on_question == 1 and _current_question != null:
+		_missed_questions.append({
+			"expression": _current_question.expression_text,
+			"answer": _current_question.correct_answer,
+			"hint": _current_question.hint_text,
+		})
 	_update_streak_ui()
 	GameState.play_sfx(&"hint")
 
@@ -557,6 +646,7 @@ func _finish_session() -> void:
 		unlocked_next_tier = _selected_tier + 1
 
 	var cfg: Dictionary = ACTIVITY_CONFIG[_activity_id]
+	GameState.record_daily_progress(0, false, _best_streak, false)
 	GameState.add_rewards(_session_coins, stars_earned, _activity_id, QUESTIONS_PER_SESSION, _selected_tier)
 	GameState.set_activity_tier(_activity_id, _selected_tier, true)
 
@@ -571,6 +661,7 @@ func _finish_session() -> void:
 		"clean_answers": _clean_answers,
 		"total_questions": QUESTIONS_PER_SESSION,
 		"tier_reached": _selected_tier,
+		"missed_questions": _missed_questions,
 	}
 	GameState.play_sfx(&"win")
 	GameState.change_scene(RESULTS_SCENE)

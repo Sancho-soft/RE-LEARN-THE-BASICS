@@ -95,6 +95,20 @@ func _seed_elements() -> void:
 					"phase": rng.randf_range(0.0, TAU),
 					"kind": rng.randi_range(0, 3),
 				})
+		"christmas":
+			var snow_count: int = 38 if _is_foreground else 62
+			for _i: int in range(snow_count):
+				_particles.append({
+					"nx": rng.randf(),
+					"ny": rng.randf(),
+					"r": rng.randf_range(3.2, 8.2 if _is_foreground else 5.8),
+					"vx": rng.randf_range(-0.018, 0.028),
+					"vy": rng.randf_range(0.045, 0.115 if _is_foreground else 0.085),
+					"rot": rng.randf_range(0.0, TAU),
+					"vrot": rng.randf_range(-1.4, 1.4),
+					"phase": rng.randf_range(0.0, TAU),
+					"kind": rng.randi_range(0, 2),
+				})
 
 
 func _process(delta: float) -> void:
@@ -129,6 +143,10 @@ func _draw() -> void:
 			if not _is_foreground:
 				_draw_blossom_bg(sz)
 			_draw_blossom_petals(sz)
+		"christmas":
+			if not _is_foreground:
+				_draw_christmas_bg(sz)
+			_draw_christmas_snow(sz)
 
 
 func _draw_vertical_gradient(sz: Vector2, top_col: Color, mid_col: Color, bot_col: Color) -> void:
@@ -347,6 +365,134 @@ func _draw_blossom_petals(sz: Vector2) -> void:
 				poly.append(pos + lp.rotated(rot))
 			draw_colored_polygon(poly, col)
 			draw_circle(pos, r * 0.16, Color(1.0, 0.97, 0.85, col.a * 0.8))
+
+
+func _draw_christmas_bg(sz: Vector2) -> void:
+	# Cozy Festive Winter Night gradient (deep holiday navy -> icy pine blue -> snowy twilight)
+	_draw_vertical_gradient(
+		sz,
+		Color(0.06, 0.12, 0.26, 1.0),
+		Color(0.11, 0.25, 0.42, 1.0),
+		Color(0.24, 0.44, 0.58, 1.0)
+	)
+
+	# Glowing Christmas North Star & Snowy Moon in upper-right sky
+	var star_c: Vector2 = Vector2(sz.x - 116.0, 108.0)
+	var pulse: float = 1.0 + 0.07 * sin(_time * 2.2)
+	draw_circle(star_c, 92.0 * pulse, Color(1.0, 0.92, 0.58, 0.13))
+	draw_circle(star_c, 52.0 * pulse, Color(1.0, 0.96, 0.76, 0.24))
+	_draw_star4(star_c, 42.0 * pulse, Color(1.0, 0.95, 0.72, 0.96))
+	_draw_star4(star_c, 22.0, Color(1.0, 1.0, 1.0, 0.98))
+
+	# Snow-dusted Pine Trees planted solidly into the snowy winter hills in visible menu framing spots!
+	var pine_specs: Array[Dictionary] = [
+		{"x": 0.045, "h": 116.0, "y_off": 0.0},
+		{"x": 0.115, "h": 92.0, "y_off": 8.0},
+		{"x": 0.475, "h": 106.0, "y_off": 4.0},
+		{"x": 0.895, "h": 96.0, "y_off": 6.0},
+		{"x": 0.958, "h": 122.0, "y_off": -2.0},
+	]
+	for idx: int in pine_specs.size():
+		var spec: Dictionary = pine_specs[idx]
+		var px: float = sz.x * float(spec["x"])
+		var base_y: float = sz.y - 120.0 + float(spec["y_off"])
+		var ph: float = float(spec["h"])
+		var pw: float = ph * 0.46
+		# Cozy wooden tree trunk anchored deep behind the snow hills so it never floats!
+		var trunk_w: float = maxf(11.0, pw * 0.28)
+		var trunk_h: float = 110.0
+		draw_rect(Rect2(px - trunk_w * 0.5, base_y - 6.0, trunk_w, trunk_h), Color(0.38, 0.22, 0.12, 1.0))
+		draw_rect(Rect2(px - trunk_w * 0.16, base_y - 4.0, trunk_w * 0.26, trunk_h), Color(0.52, 0.33, 0.20, 1.0))
+		var tree_col: Color = Color(0.08, 0.32, 0.28, 1.0)
+		var tree_shade: Color = Color(0.11, 0.39, 0.34, 1.0)
+		# 3 opaque layered pine tiers with crisp snow caps
+		for tier: int in range(3):
+			var ty: float = base_y - ph * (0.28 * float(tier))
+			var tw: float = pw * (1.0 - 0.24 * float(tier))
+			var th: float = ph * 0.48
+			var tri: PackedVector2Array = PackedVector2Array([
+				Vector2(px, ty - th),
+				Vector2(px - tw, ty),
+				Vector2(px + tw, ty),
+			])
+			draw_colored_polygon(tri, tree_shade if tier == 2 else tree_col)
+			if tier == 2:
+				# Bright snow cap on the top peak
+				var snow_top: PackedVector2Array = PackedVector2Array([
+					Vector2(px, ty - th),
+					Vector2(px - tw * 0.44, ty - th * 0.54),
+					Vector2(px, ty - th * 0.62),
+					Vector2(px + tw * 0.44, ty - th * 0.54),
+				])
+				draw_colored_polygon(snow_top, Color(0.95, 0.98, 1.0, 0.96))
+			else:
+				# Crisp snow frosting along the outer branch tips of lower tiers
+				draw_line(Vector2(px - tw * 0.96, ty - 2.0), Vector2(px - tw * 0.50, ty - th * 0.44), Color(0.94, 0.98, 1.0, 0.88), 4.0, true)
+				draw_line(Vector2(px + tw * 0.96, ty - 2.0), Vector2(px + tw * 0.50, ty - th * 0.44), Color(0.94, 0.98, 1.0, 0.88), 4.0, true)
+		# Mini golden star topper on each pine
+		var top_y: float = base_y - ph * 0.56 - ph * 0.48
+		_draw_star4(Vector2(px, top_y), 7.0, Color(1.0, 0.90, 0.36, 0.96))
+		# Tiny twinkling holiday fairy lights on each pine
+		var bulb_cols: Array[Color] = [
+			Color(1.0, 0.36, 0.36), Color(1.0, 0.86, 0.32),
+			Color(0.36, 0.92, 0.56), Color(0.45, 0.86, 1.0),
+		]
+		for b: int in range(3):
+			var bcol: Color = bulb_cols[(idx + b) % bulb_cols.size()]
+			var tw_b: float = 0.45 + 0.55 * absf(sin(_time * 2.8 + float(idx * 2 + b)))
+			bcol.a = tw_b
+			var bx: float = px + (float(b) - 1.0) * (pw * 0.36)
+			var by: float = base_y - ph * (0.22 + float(b) * 0.22)
+			draw_circle(Vector2(bx, by), 3.6, bcol)
+
+	# Festive Draped Holiday String Lights across the top of the sky
+	var swag_count: int = 3
+	var swag_w: float = sz.x / float(swag_count)
+	var bulb_palette: Array[Color] = [
+		Color(1.0, 0.34, 0.34, 1.0),
+		Color(1.0, 0.86, 0.28, 1.0),
+		Color(0.32, 0.90, 0.50, 1.0),
+		Color(0.42, 0.84, 1.0, 1.0),
+	]
+	for sw: int in range(swag_count):
+		var x_start: float = float(sw) * swag_w
+		var cord_pts: PackedVector2Array = PackedVector2Array()
+		var steps: int = 16
+		for i: int in range(steps + 1):
+			var u: float = float(i) / float(steps)
+			var cx: float = x_start + u * swag_w
+			var cy: float = 6.0 + sin(u * PI) * 28.0
+			cord_pts.append(Vector2(cx, cy))
+		draw_polyline(cord_pts, Color(0.14, 0.26, 0.24, 0.78), 3.0, true)
+		for i: int in range(2, steps, 3):
+			var bp: Vector2 = cord_pts[i] + Vector2(0.0, 6.0)
+			var bcol: Color = bulb_palette[(sw * 5 + i) % bulb_palette.size()]
+			var glow: float = 0.55 + 0.45 * absf(sin(_time * 3.0 + float(sw * 4 + i) * 0.8))
+			var halo: Color = bcol
+			halo.a = 0.28 * glow
+			draw_circle(bp, 13.0 * glow, halo)
+			draw_circle(bp, 5.2, bcol)
+			draw_circle(bp - Vector2(1.5, 1.5), 1.8, Color(1.0, 1.0, 1.0, 0.9))
+
+
+func _draw_christmas_snow(sz: Vector2) -> void:
+	for p: Dictionary in _particles:
+		var pos: Vector2 = Vector2(float(p["nx"]) * sz.x, float(p["ny"]) * sz.y)
+		var r: float = float(p["r"])
+		var tw: float = 0.65 + 0.35 * sin(_time * 2.4 + float(p["phase"]))
+		var alpha: float = (0.88 if _is_foreground else 0.68) * tw
+		var col: Color = Color(0.96, 0.99, 1.0, alpha)
+		if int(p["kind"]) == 0 and r >= 5.0:
+			# Crisp 6-spoke winter crystal snowflake
+			var rot: float = float(p.get("rot", 0.0))
+			for sp: int in range(3):
+				var ang: float = rot + float(sp) * (PI / 3.0)
+				var dv: Vector2 = Vector2(cos(ang), sin(ang)) * r
+				draw_line(pos - dv, pos + dv, col, 1.8, true)
+			draw_circle(pos, r * 0.24, col)
+		else:
+			draw_circle(pos, r * 0.62, col)
+			draw_circle(pos, r * 0.28, Color(1.0, 1.0, 1.0, alpha))
 
 
 func _draw_star4(center: Vector2, radius: float, col: Color) -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Theme" path="res://assets/ui/game_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scenes/menu/settings.gd" id="2_settings_gd"]
@@ -47,6 +47,54 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_danger_normal"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.45, 0.45, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 7
+border_color = Color(0.184314, 0.282353, 0.345098, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_danger_hover"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.56, 0.56, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 7
+border_color = Color(0.184314, 0.282353, 0.345098, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_danger_pressed"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.88, 0.36, 0.36, 1)
+border_width_left = 4
+border_width_top = 6
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.184314, 0.282353, 0.345098, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
 [node name="Settings" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -69,16 +117,16 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Card" type="PanelContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(640, 0)
+custom_minimum_size = Vector2(660, 0)
 layout_mode = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/Card"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/Card/VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 36
+theme_override_font_sizes/font_size = 34
 text = "SETTINGS"
 horizontal_alignment = 1
 
@@ -94,7 +142,7 @@ press_sfx = &"toggle"
 [node name="MusicHint" type="Label" parent="CenterContainer/Card/VBoxContainer"]
 modulate = Color(1, 1, 1, 0.8)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "Gentle background melody while you play."
 autowrap_mode = 2
 
@@ -105,12 +153,12 @@ theme_override_constants/separation = 16
 
 [node name="BgmVolumeTitle" type="Label" parent="CenterContainer/Card/VBoxContainer/BgmVolumeRow"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 text = "BGM volume"
 
 [node name="BgmVolumeSlider" type="HSlider" parent="CenterContainer/Card/VBoxContainer/BgmVolumeRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 32)
+custom_minimum_size = Vector2(220, 30)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -125,7 +173,7 @@ value = 100.0
 unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 text = "100%"
 horizontal_alignment = 2
 
@@ -141,9 +189,40 @@ press_sfx = &"toggle"
 [node name="SfxHint" type="Label" parent="CenterContainer/Card/VBoxContainer"]
 modulate = Color(1, 1, 1, 0.8)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "Little pops and chimes when you press buttons."
 autowrap_mode = 2
+
+[node name="SfxVolumeRow" type="HBoxContainer" parent="CenterContainer/Card/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SfxVolumeTitle" type="Label" parent="CenterContainer/Card/VBoxContainer/SfxVolumeRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "SFX volume"
+
+[node name="SfxVolumeSlider" type="HSlider" parent="CenterContainer/Card/VBoxContainer/SfxVolumeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 30)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/slider = SubResource("StyleBoxFlat_slider")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_grabber_area")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_grabber_highlight")
+max_value = 100.0
+step = 1.0
+value = 100.0
+
+[node name="SfxVolumeValueLabel" type="Label" parent="CenterContainer/Card/VBoxContainer/SfxVolumeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "100%"
+horizontal_alignment = 2
 
 [node name="MotionToggle" type="CheckButton" parent="CenterContainer/Card/VBoxContainer"]
 unique_name_in_owner = true
@@ -157,7 +236,7 @@ press_sfx = &"toggle"
 [node name="MotionHint" type="Label" parent="CenterContainer/Card/VBoxContainer"]
 modulate = Color(1, 1, 1, 0.8)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "Stops drifting clouds, bouncing and wobbling."
 autowrap_mode = 2
 
@@ -168,7 +247,7 @@ theme_override_constants/separation = 16
 [node name="ResolutionTitle" type="Label" parent="CenterContainer/Card/VBoxContainer/ResolutionRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 text = "Screen resolution"
 
 [node name="ResolutionButton" type="Button" parent="CenterContainer/Card/VBoxContainer/ResolutionRow"]
@@ -184,18 +263,35 @@ press_sfx = &"toggle"
 [node name="ResolutionHint" type="Label" parent="CenterContainer/Card/VBoxContainer"]
 modulate = Color(1, 1, 1, 0.8)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "Switch between cozy window sizes or Fullscreen."
 autowrap_mode = 2
 
 [node name="Spacer" type="Control" parent="CenterContainer/Card/VBoxContainer"]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 
-[node name="BackButton" type="Button" parent="CenterContainer/Card/VBoxContainer"]
+[node name="BottomRow" type="HBoxContainer" parent="CenterContainer/Card/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="ResetProgressButton" type="Button" parent="CenterContainer/Card/VBoxContainer/BottomRow"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 0.972549, 0.905882, 1)
+theme_override_colors/font_hover_color = Color(1, 0.972549, 0.905882, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.972549, 0.905882, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_danger_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_danger_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_danger_pressed")
+text = "Reset Save"
+script = ExtResource("4_juicy")
+press_sfx = &"back"
+
+[node name="BackButton" type="Button" parent="CenterContainer/Card/VBoxContainer/BottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
 text = "Back to Menu"
 script = ExtResource("4_juicy")
 press_sfx = &"back"

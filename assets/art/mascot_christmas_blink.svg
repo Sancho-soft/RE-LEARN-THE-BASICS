@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 280" width="260" height="280">
+  <defs>
+    <linearGradient id="santaRedB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF5A5F"/>
+      <stop offset="55%" stop-color="#E63946"/>
+      <stop offset="100%" stop-color="#B5172A"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="130" cy="258" rx="74" ry="14" fill="#2F4858" opacity="0.18"/>
+  <path d="M92 236 C86 250, 108 252, 110 236" fill="#FFD166" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M150 236 C152 252, 174 250, 168 236" fill="#FFD166" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M62 84 C52 54, 84 54, 92 74" fill="#219EBC" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M198 84 C208 54, 176 54, 168 74" fill="#219EBC" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M54 140 C24 150, 26 200, 60 204" fill="#E63946" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 184 Q48 192 58 190" fill="none" stroke="#FFFDF5" stroke-width="7" stroke-linecap="round"/>
+  <path d="M204 144 C236 120, 246 158, 212 180" fill="#E63946" stroke="#2F4858" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M214 148 Q226 152 224 166" fill="none" stroke="#FFFDF5" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="130" cy="152" rx="82" ry="90" fill="#219EBC" stroke="#2F4858" stroke-width="8"/>
+  <path d="M52 162 C54 218, 88 242, 130 242 C172 242, 206 218, 208 162 Q130 184 52 162 Z" fill="url(#santaRedB)" stroke="#2F4858" stroke-width="7" stroke-linejoin="round"/>
+  <rect x="118" y="168" width="24" height="72" rx="10" fill="#FFFDF5" stroke="#2F4858" stroke-width="5"/>
+  <path d="M56 196 Q130 212 204 196 L202 212 Q130 228 58 212 Z" fill="#2F4858"/>
+  <rect x="114" y="196" width="32" height="24" rx="6" fill="#FFD166" stroke="#2F4858" stroke-width="5"/>
+  <rect x="122" y="203" width="16" height="10" rx="3" fill="#2F4858"/>
+  <circle cx="98" cy="120" r="28" fill="#FFF8E7" stroke="#2F4858" stroke-width="6"/>
+  <circle cx="162" cy="120" r="28" fill="#FFF8E7" stroke="#2F4858" stroke-width="6"/>
+  <!-- Cozy Closed Blinking Eyelids -->
+  <path d="M84 121 Q98 130 112 121" fill="none" stroke="#2F4858" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M148 121 Q162 130 176 121" fill="none" stroke="#2F4858" stroke-width="6.5" stroke-linecap="round"/>
+  <ellipse cx="72" cy="142" rx="11" ry="6.5" fill="#FF6B6B" opacity="0.72"/>
+  <ellipse cx="188" cy="142" rx="11" ry="6.5" fill="#FF6B6B" opacity="0.72"/>
+  <path d="M118 130 Q130 124 142 130 Q130 152 118 130 Z" fill="#FFD166" stroke="#2F4858" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M68 156 Q130 178 192 156 Q186 176 130 188 Q74 176 68 156 Z" fill="#2D936C" stroke="#2F4858" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M84 166 L94 176 M112 173 L120 184 M144 173 L152 184 M170 166 L178 176" stroke="#FFD166" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="126" cy="178" r="5" fill="#FF4D5A" stroke="#2F4858" stroke-width="3"/>
+  <circle cx="135" cy="178" r="5" fill="#FF4D5A" stroke="#2F4858" stroke-width="3"/>
+  <circle cx="130.5" cy="172" r="5" fill="#FF4D5A" stroke="#2F4858" stroke-width="3"/>
+  <path d="M76 78 C88 22, 152 12, 198 44 C214 54, 218 76, 208 92 C196 84, 186 68, 174 68 C144 64, 108 66, 76 78 Z" fill="url(#santaRedB)" stroke="#2F4858" stroke-width="6.5" stroke-linejoin="round"/>
+  <rect x="70" y="64" width="120" height="22" rx="11" fill="#FFFDF5" stroke="#2F4858" stroke-width="6"/>
+  <circle cx="212" cy="96" r="14" fill="#FFFDF5" stroke="#2F4858" stroke-width="5.5"/>
+</svg>

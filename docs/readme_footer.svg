@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 76" width="960" height="76">
+  <defs>
+    <linearGradient id="footBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1B3B6F"/>
+      <stop offset="50%" stop-color="#4B2E83"/>
+      <stop offset="100%" stop-color="#1E5B6B"/>
+    </linearGradient>
+    <clipPath id="footClip"><rect x="4" y="4" width="952" height="68" rx="20"/></clipPath>
+  </defs>
+  <g clip-path="url(#footClip)">
+    <rect x="0" y="0" width="960" height="76" fill="url(#footBg)"/>
+    <path d="M-40 52 Q220 22 480 50 T1000 44 L1000 80 L-40 80 Z" fill="#48E5C2" opacity="0.22">
+      <animateTransform attributeName="transform" type="translate" values="0,0;24,4;0,0;-24,-4;0,0" dur="8s" repeatCount="indefinite"/>
+    </path>
+    <text x="480" y="44" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="16" font-weight="800" letter-spacing="2" fill="#FFF8E7">
+      SANCHO-SOFT  •  BUILT WITH GODOT 4.7  •  RE-LEARN THE BASICS
+    </text>
+  </g>
+  <rect x="4" y="4" width="952" height="68" rx="20" fill="none" stroke="#FFD166" stroke-width="3" opacity="0.8"/>
+</svg>

@@ -5,6 +5,8 @@
 extends Node
 
 const SAVE_PATH: String = "user://save_data.cfg"
+const PROFILE_META_PATH: String = "user://profiles_meta.cfg"
+const MAX_SAVE_SLOTS: int = 3
 const INTRO_SCENE_PATH: String = "res://scenes/intro/studio_intro.tscn"
 const MAX_ACTIVITY_TIER: int = 8
 const FADE_COLOR: Color = Color(0.184314, 0.282353, 0.345098, 1.0) # Dark teal #2F4858
@@ -16,6 +18,9 @@ const TIMER_NORMAL_BGM_PATH: String = "res://assets/audio/bgm_timer_normal.mp3"
 const TIMER_FAST_BGM_PATH: String = "res://assets/audio/bgm_timer_fast.mp3"
 const ENDLESS_BGM_PATH: String = "res://assets/audio/bgm_endless.mp3"
 const TIMES_UP_OST_PATH: String = "res://assets/audio/bgm_times_up.wav"
+const CHRISTMAS_BGM_PATH: String = "res://assets/audio/bgm_christmas.mp3"
+const CHRISTMAS_BGM_LOOP_SEC: float = 115.0 # Exact 1:55 seamless loop
+const COMPLETED_BGM_PATH: String = "res://assets/audio/bgm_completed.mp3"
 const RARE_BGM_PATH: String = "res://scenes/menu/re-learn the basics main theme (Secret).mp3"
 const BGM_BASE_DB: float = -10.0
 const BGM_ACTIVITY_DB: float = -16.5
@@ -68,8 +73,34 @@ const RESOLUTION_PRESETS: Array[Dictionary] = [
 	{"label": "Fullscreen", "size": Vector2i(1280, 720), "fullscreen": true},
 ]
 
+const ACHIEVEMENT_CATALOG: Array[Dictionary] = [
+	{"id": "first_solve", "title": "First Steps", "desc": "Solve your first math puzzle", "target": 1, "reward": 20},
+	{"id": "solved_25", "title": "Number Explorer", "desc": "Solve 25 total math puzzles", "target": 25, "reward": 40},
+	{"id": "solved_100", "title": "Math Whiz", "desc": "Solve 100 total math puzzles", "target": 100, "reward": 80},
+	{"id": "stars_30", "title": "Rising Star", "desc": "Collect 30 stars across worlds", "target": 30, "reward": 50},
+	{"id": "stars_120", "title": "Halfway Hero", "desc": "Collect 120 stars across worlds", "target": 120, "reward": 100},
+	{"id": "max_stars", "title": "Grand Champion", "desc": "Master all 240 stars", "target": 240, "reward": 200},
+	{"id": "timer_1000", "title": "Blitz Runner", "desc": "Score 1,000+ pts in Timer Blitz", "target": 1000, "reward": 60},
+	{"id": "endless_10", "title": "Endless Survivor", "desc": "Solve 10+ puzzles in Endless", "target": 10, "reward": 60},
+	{"id": "sticker_5", "title": "Sticker Collector", "desc": "Unlock 5 stickers in the shop", "target": 5, "reward": 50},
+	{"id": "gold_owner", "title": "Golden Aura", "desc": "Unlock any Gold Premium sticker", "target": 1, "reward": 100},
+]
+
+const DAILY_QUEST_POOL: Array[Dictionary] = [
+	{"id": "solve_8", "title": "Solve 8 math puzzles today", "metric": "solved", "target": 8, "reward": 35},
+	{"id": "solve_20", "title": "Solve 20 math puzzles today", "metric": "solved", "target": 20, "reward": 60},
+	{"id": "round_1", "title": "Finish 1 activity round today", "metric": "rounds", "target": 1, "reward": 40},
+	{"id": "round_3", "title": "Finish 3 activity rounds today", "metric": "rounds", "target": 3, "reward": 70},
+	{"id": "streak_5", "title": "Reach a 5-answer streak today", "metric": "streak", "target": 5, "reward": 45},
+	{"id": "challenge_1", "title": "Play Timer Blitz or Endless today", "metric": "challenges", "target": 1, "reward": 50},
+]
+
 signal stats_changed(new_coins: int, new_stars: int)
 signal settings_changed
+
+# --- Profile & Save Slots ---
+var active_slot: int = 1
+var player_name: String = "Player 1"
 
 # --- Progress ---
 var coins: int = 0
@@ -120,12 +151,24 @@ var endless_best_score: int = 0
 var endless_best_solved: int = 0
 var endless_best_streak: int = 0
 
+# --- Achievements, Daily Quests & Tips ---
+var claimed_achievements: Array[String] = []
+var daily_date: String = ""
+var daily_solved: int = 0
+var daily_rounds: int = 0
+var daily_best_streak: int = 0
+var daily_challenges: int = 0
+var daily_claimed: Array[String] = []
+var seen_activity_tips: Array[String] = []
+
 # --- Settings ---
 var sfx_enabled: bool = true
+var sfx_volume_percent: int = 100
 var music_enabled: bool = true
 var bgm_volume_percent: int = 100
 var reduce_motion: bool = false
 var resolution_index: int = 0
+var christmas_theme_enabled: bool = true
 
 var _fade_layer: CanvasLayer
 var _fade_rect: ColorRect
@@ -145,6 +188,8 @@ var _timer_normal_stream: AudioStream
 var _timer_fast_stream: AudioStream
 var _endless_bgm_stream: AudioStream
 var _times_up_stream: AudioStream
+var _christmas_bgm_stream: AudioStream
+var _completed_bgm_stream: AudioStream
 var _rare_bgm_stream: AudioStream
 var _texture_cache: Dictionary = {}
 
@@ -154,11 +199,20 @@ var _next_voice: int = 0
 
 
 func _ready() -> void:
+	_load_profile_meta()
 	load_game()
+	ensure_daily_quests_current()
 	_apply_display_settings()
 	_setup_fade_overlay()
 	_setup_sfx()
 	_setup_bgm()
+
+
+func _process(_delta: float) -> void:
+	# Keep the December Christmas Theme cleanly trimmed & looped at exactly 1:55 (115.0s).
+	if _bgm_player != null and _bgm_player.playing and _christmas_bgm_stream != null and _bgm_player.stream == _christmas_bgm_stream:
+		if _bgm_player.get_playback_position() >= CHRISTMAS_BGM_LOOP_SEC:
+			_bgm_player.seek(0.0)
 
 
 # ---------------------------------------------------------------- Transitions
@@ -225,9 +279,12 @@ func _setup_bgm() -> void:
 	_timer_fast_stream = _load_bgm_stream(TIMER_FAST_BGM_PATH)
 	_endless_bgm_stream = _load_bgm_stream(ENDLESS_BGM_PATH)
 	_times_up_stream = _load_one_shot_stream(TIMES_UP_OST_PATH)
+	_christmas_bgm_stream = _load_bgm_stream(CHRISTMAS_BGM_PATH)
+	_completed_bgm_stream = _load_bgm_stream(COMPLETED_BGM_PATH)
 	var starts_with_intro: bool = str(ProjectSettings.get_setting("application/run/main_scene", "")) == INTRO_SCENE_PATH
-	if _menu_bgm_stream != null:
-		_bgm_player.stream = _menu_bgm_stream
+	var initial_menu_stream: AudioStream = _get_stream_for_context(&"menu")
+	if initial_menu_stream != null:
+		_bgm_player.stream = initial_menu_stream
 		if starts_with_intro:
 			_bgm_context = &"silent"
 		elif music_enabled:
@@ -282,9 +339,54 @@ func _get_stream_for_context(context: StringName) -> AudioStream:
 			_activity_bgm_stream = _load_bgm_stream(ACTIVITY_BGM_PATH)
 		if _activity_bgm_stream != null:
 			return _activity_bgm_stream
+	if is_christmas_active():
+		if _christmas_bgm_stream == null:
+			_christmas_bgm_stream = _load_bgm_stream(CHRISTMAS_BGM_PATH)
+		if _christmas_bgm_stream != null:
+			return _christmas_bgm_stream
+	if has_max_stars():
+		if _completed_bgm_stream == null:
+			_completed_bgm_stream = _load_bgm_stream(COMPLETED_BGM_PATH)
+		if _completed_bgm_stream != null:
+			return _completed_bgm_stream
 	if _menu_bgm_stream == null:
 		_menu_bgm_stream = _load_bgm_stream(BGM_PATH)
 	return _menu_bgm_stream
+
+
+func is_christmas_season() -> bool:
+	var dt: Dictionary = Time.get_date_dict_from_system()
+	return int(dt.get("month", 0)) == 12
+
+
+func is_christmas_active() -> bool:
+	return is_christmas_season() and christmas_theme_enabled
+
+
+func has_max_stars() -> bool:
+	return stars >= get_max_total_stars()
+
+
+func get_active_world_bg_theme() -> String:
+	# Gold Premium Sticker world themes ALWAYS take priority over the default seasonal background!
+	var sticker_fx: String = get_sticker_menu_fx(equipped_sticker)
+	if not sticker_fx.is_empty():
+		return sticker_fx
+	if is_christmas_active():
+		return "christmas"
+	return ""
+
+
+func set_christmas_theme_enabled(enabled: bool) -> void:
+	christmas_theme_enabled = enabled
+	save_game()
+	if _bgm_context == &"menu":
+		var wanted: AudioStream = _get_stream_for_context(&"menu")
+		if _bgm_player != null and wanted != null and _bgm_player.stream != wanted:
+			_bgm_context = &"refresh"
+			set_bgm_context(&"menu")
+	settings_changed.emit()
+	stats_changed.emit(coins, stars)
 
 
 func _load_one_shot_stream(path: String) -> AudioStream:
@@ -522,7 +624,7 @@ func _setup_sfx() -> void:
 
 
 func play_sfx(sfx_name: StringName, volume_db: float = 0.0) -> void:
-	if not sfx_enabled or not _sfx_streams.has(sfx_name):
+	if not sfx_enabled or sfx_volume_percent <= 0 or not _sfx_streams.has(sfx_name):
 		return
 	if sfx_name == &"correct" or sfx_name == &"win":
 		_duck_bgm(0.65 if sfx_name == &"win" else 0.3)
@@ -530,7 +632,7 @@ func play_sfx(sfx_name: StringName, volume_db: float = 0.0) -> void:
 	var player: AudioStreamPlayer = _sfx_players[_next_voice]
 	_next_voice = (_next_voice + 1) % _sfx_players.size()
 	player.stream = _sfx_streams[sfx_name]
-	player.volume_db = volume_db
+	player.volume_db = volume_db + linear_to_db(float(sfx_volume_percent) / 100.0)
 	player.pitch_scale = randf_range(1.0 - SFX_PITCH_VARIATION, 1.0 + SFX_PITCH_VARIATION)
 	player.play()
 
@@ -541,6 +643,40 @@ func set_sfx_enabled(enabled: bool) -> void:
 	sfx_enabled = enabled
 	save_game()
 	settings_changed.emit()
+
+
+func set_sfx_volume_percent(percent: int) -> void:
+	sfx_volume_percent = clampi(percent, 0, 100)
+	save_game()
+	settings_changed.emit()
+
+
+func reset_progress() -> void:
+	coins = 0
+	stars = 0
+	total_solved = 0
+	for key: Variant in activity_stars.keys():
+		activity_stars[key] = 0
+	activity_level_stars.clear()
+	for key: Variant in activity_tiers.keys():
+		activity_tiers[key] = 1
+	unlocked_stickers.clear()
+	equipped_sticker = ""
+	timer_best_score = 0
+	timer_best_solved = 0
+	endless_best_score = 0
+	endless_best_solved = 0
+	endless_best_streak = 0
+	claimed_achievements.clear()
+	daily_solved = 0
+	daily_rounds = 0
+	daily_best_streak = 0
+	daily_challenges = 0
+	daily_claimed.clear()
+	seen_activity_tips.clear()
+	last_run_summary = {}
+	save_game()
+	stats_changed.emit(coins, stars)
 
 
 func set_music_enabled(enabled: bool) -> void:
@@ -740,6 +876,7 @@ func record_challenge_run(mode: String, score: int, solved: int, best_streak: in
 			endless_best_solved = solved
 		if best_streak > endless_best_streak:
 			endless_best_streak = best_streak
+	record_daily_progress(solved, false, best_streak, true)
 	save_game()
 	stats_changed.emit(coins, stars)
 	return is_new_record
@@ -767,8 +904,268 @@ func add_rewards(earned_coins: int, earned_stars: int, activity_id: String = "",
 	else:
 		stars += maxi(earned_stars, 0)
 
+	record_daily_progress(solved_count, true, 0, false)
 	save_game()
 	stats_changed.emit(coins, stars)
+
+
+# ---------------------------------------------------------------- Daily Quests, Trophies & Tips
+
+func _get_today_date_str() -> String:
+	var dt: Dictionary = Time.get_date_dict_from_system()
+	return "%04d-%02d-%02d" % [int(dt.get("year", 2026)), int(dt.get("month", 1)), int(dt.get("day", 1))]
+
+
+func ensure_daily_quests_current() -> void:
+	var today: String = _get_today_date_str()
+	if daily_date != today:
+		daily_date = today
+		daily_solved = 0
+		daily_rounds = 0
+		daily_best_streak = 0
+		daily_challenges = 0
+		daily_claimed.clear()
+
+
+func record_daily_progress(solved_add: int, round_done: bool, streak_val: int, is_challenge: bool) -> void:
+	ensure_daily_quests_current()
+	daily_solved += maxi(solved_add, 0)
+	if round_done:
+		daily_rounds += 1
+	if streak_val > daily_best_streak:
+		daily_best_streak = streak_val
+	if is_challenge:
+		daily_challenges += 1
+
+
+func get_today_quests() -> Array[Dictionary]:
+	ensure_daily_quests_current()
+	var seed_val: int = absi(hash(daily_date))
+	var picked_indices: Array[int] = [
+		seed_val % 2, # solve_8 or solve_20
+		2 + ((seed_val / 3) % 2), # round_1 or round_3
+		4 + ((seed_val / 7) % 2), # streak_5 or challenge_1
+	]
+	var out: Array[Dictionary] = []
+	for idx: int in picked_indices:
+		var q: Dictionary = DAILY_QUEST_POOL[idx]
+		var qid: String = str(q["id"])
+		var target: int = int(q["target"])
+		var current: int = 0
+		match str(q["metric"]):
+			"solved":
+				current = daily_solved
+			"rounds":
+				current = daily_rounds
+			"streak":
+				current = daily_best_streak
+			"challenges":
+				current = daily_challenges
+		out.append({
+			"id": qid,
+			"title": str(q["title"]),
+			"current": mini(current, target),
+			"target": target,
+			"reward": int(q["reward"]),
+			"completed": current >= target,
+			"claimed": qid in daily_claimed,
+		})
+	return out
+
+
+func claim_daily_quest(quest_id: String) -> int:
+	for q: Dictionary in get_today_quests():
+		if str(q["id"]) == quest_id and bool(q["completed"]) and not bool(q["claimed"]):
+			var reward: int = int(q["reward"])
+			daily_claimed.append(quest_id)
+			coins += reward
+			save_game()
+			stats_changed.emit(coins, stars)
+			return reward
+	return 0
+
+
+func get_achievement_progress(ach_id: String) -> Dictionary:
+	for item: Dictionary in ACHIEVEMENT_CATALOG:
+		if str(item["id"]) == ach_id:
+			var target: int = int(item["target"])
+			var current: int = 0
+			match ach_id:
+				"first_solve", "solved_25", "solved_100":
+					current = total_solved
+				"stars_30", "stars_120", "max_stars":
+					current = stars
+				"timer_1000":
+					current = timer_best_score
+				"endless_10":
+					current = endless_best_solved
+				"sticker_5":
+					current = unlocked_stickers.size()
+				"gold_owner":
+					for sid: String in unlocked_stickers:
+						if is_sticker_gold(sid):
+							current = 1
+							break
+			return {
+				"id": ach_id,
+				"title": str(item["title"]),
+				"desc": str(item["desc"]),
+				"current": mini(current, target),
+				"target": target,
+				"reward": int(item["reward"]),
+				"unlocked": current >= target,
+				"claimed": ach_id in claimed_achievements,
+			}
+	return {}
+
+
+func claim_achievement(ach_id: String) -> int:
+	var info: Dictionary = get_achievement_progress(ach_id)
+	if info.is_empty() or not bool(info["unlocked"]) or bool(info["claimed"]):
+		return 0
+	var reward: int = int(info["reward"])
+	claimed_achievements.append(ach_id)
+	coins += reward
+	save_game()
+	stats_changed.emit(coins, stars)
+	return reward
+
+
+func get_unclaimed_rewards_count() -> int:
+	var count: int = 0
+	for q: Dictionary in get_today_quests():
+		if bool(q["completed"]) and not bool(q["claimed"]):
+			count += 1
+	for item: Dictionary in ACHIEVEMENT_CATALOG:
+		var info: Dictionary = get_achievement_progress(str(item["id"]))
+		if bool(info.get("unlocked", false)) and not bool(info.get("claimed", false)):
+			count += 1
+	return count
+
+
+func has_seen_tip(act_id: String) -> bool:
+	return act_id in seen_activity_tips
+
+
+func mark_tip_seen(act_id: String) -> void:
+	if not (act_id in seen_activity_tips):
+		seen_activity_tips.append(act_id)
+		save_game()
+
+
+# ---------------------------------------------------------------- Profiles & Save Slots
+
+func get_slot_save_path(slot: int = -1) -> String:
+	var resolved: int = active_slot if slot < 1 else clampi(slot, 1, MAX_SAVE_SLOTS)
+	if resolved == 1:
+		return SAVE_PATH
+	return "user://save_slot_%d.cfg" % resolved
+
+
+func _load_profile_meta() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	if cfg.load(PROFILE_META_PATH) == OK:
+		active_slot = clampi(int(cfg.get_value("profiles", "active_slot", 1)), 1, MAX_SAVE_SLOTS)
+
+
+func _save_profile_meta() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("profiles", "active_slot", active_slot)
+	cfg.save(PROFILE_META_PATH)
+
+
+func set_player_name(new_name: String) -> void:
+	var trimmed: String = new_name.strip_edges()
+	if trimmed.is_empty():
+		trimmed = "Player %d" % active_slot
+	if trimmed.length() > 16:
+		trimmed = trimmed.substr(0, 16)
+	player_name = trimmed
+	save_game()
+	stats_changed.emit(coins, stars)
+
+
+func get_all_slot_summaries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s: int in range(1, MAX_SAVE_SLOTS + 1):
+		if s == active_slot:
+			out.append({
+				"slot": s,
+				"name": player_name,
+				"stars": stars,
+				"coins": coins,
+				"total_solved": total_solved,
+				"active": true,
+			})
+		else:
+			var cfg: ConfigFile = ConfigFile.new()
+			var path: String = get_slot_save_path(s)
+			if cfg.load(path) == OK:
+				out.append({
+					"slot": s,
+					"name": str(cfg.get_value("profile", "player_name", "Player %d" % s)),
+					"stars": int(cfg.get_value("progress", "stars", 0)),
+					"coins": int(cfg.get_value("progress", "coins", 0)),
+					"total_solved": int(cfg.get_value("progress", "total_solved", 0)),
+					"active": false,
+				})
+			else:
+				out.append({
+					"slot": s,
+					"name": "Player %d" % s,
+					"stars": 0,
+					"coins": 0,
+					"total_solved": 0,
+					"active": false,
+				})
+	return out
+
+
+func switch_save_slot(slot: int) -> void:
+	var target: int = clampi(slot, 1, MAX_SAVE_SLOTS)
+	if target == active_slot:
+		return
+	save_game()
+	active_slot = target
+	_save_profile_meta()
+	_reset_in_memory_progress()
+	load_game()
+	ensure_daily_quests_current()
+	if _bgm_context == &"menu":
+		var wanted: AudioStream = _get_stream_for_context(&"menu")
+		if _bgm_player != null and wanted != null and _bgm_player.stream != wanted:
+			_bgm_context = &"refresh"
+			set_bgm_context(&"menu")
+	settings_changed.emit()
+	stats_changed.emit(coins, stars)
+
+
+func _reset_in_memory_progress() -> void:
+	player_name = "Player %d" % active_slot
+	coins = 0
+	stars = 0
+	total_solved = 0
+	for key: Variant in activity_stars.keys():
+		activity_stars[key] = 0
+	activity_level_stars.clear()
+	for key: Variant in activity_tiers.keys():
+		activity_tiers[key] = 1
+	unlocked_stickers.clear()
+	equipped_sticker = ""
+	timer_best_score = 0
+	timer_best_solved = 0
+	endless_best_score = 0
+	endless_best_solved = 0
+	endless_best_streak = 0
+	claimed_achievements.clear()
+	daily_date = ""
+	daily_solved = 0
+	daily_rounds = 0
+	daily_best_streak = 0
+	daily_challenges = 0
+	daily_claimed.clear()
+	seen_activity_tips.clear()
+	last_run_summary = {}
 
 
 func unlock_sticker(sticker_id: String) -> bool:
@@ -865,6 +1262,7 @@ func _recalculate_total_stars() -> void:
 
 func save_game() -> void:
 	var config: ConfigFile = ConfigFile.new()
+	config.set_value("profile", "player_name", player_name)
 	config.set_value("progress", "coins", coins)
 	config.set_value("progress", "stars", stars)
 	config.set_value("progress", "total_solved", total_solved)
@@ -873,25 +1271,37 @@ func save_game() -> void:
 	config.set_value("progress", "activity_tiers", activity_tiers)
 	config.set_value("progress", "unlocked_stickers", unlocked_stickers)
 	config.set_value("progress", "equipped_sticker", equipped_sticker)
+	config.set_value("progress", "claimed_achievements", claimed_achievements)
+	config.set_value("progress", "seen_activity_tips", seen_activity_tips)
+	config.set_value("daily", "date", daily_date)
+	config.set_value("daily", "solved", daily_solved)
+	config.set_value("daily", "rounds", daily_rounds)
+	config.set_value("daily", "best_streak", daily_best_streak)
+	config.set_value("daily", "challenges", daily_challenges)
+	config.set_value("daily", "claimed", daily_claimed)
 	config.set_value("challenges", "timer_best_score", timer_best_score)
 	config.set_value("challenges", "timer_best_solved", timer_best_solved)
 	config.set_value("challenges", "endless_best_score", endless_best_score)
 	config.set_value("challenges", "endless_best_solved", endless_best_solved)
 	config.set_value("challenges", "endless_best_streak", endless_best_streak)
 	config.set_value("settings", "sfx_enabled", sfx_enabled)
+	config.set_value("settings", "sfx_volume_percent", sfx_volume_percent)
 	config.set_value("settings", "music_enabled", music_enabled)
 	config.set_value("settings", "bgm_volume_percent", bgm_volume_percent)
 	config.set_value("settings", "reduce_motion", reduce_motion)
 	config.set_value("settings", "resolution_index", resolution_index)
-	var err: Error = config.save(SAVE_PATH)
+	config.set_value("settings", "christmas_theme_enabled", christmas_theme_enabled)
+	var err: Error = config.save(get_slot_save_path())
 	if err != OK:
 		push_error("GameState: Failed to save (error %d)" % err)
 
 
 func load_game() -> void:
 	var config: ConfigFile = ConfigFile.new()
-	if config.load(SAVE_PATH) != OK:
+	if config.load(get_slot_save_path()) != OK:
+		player_name = "Player %d" % active_slot
 		return
+	player_name = str(config.get_value("profile", "player_name", "Player %d" % active_slot))
 	coins = int(config.get_value("progress", "coins", 0))
 	stars = int(config.get_value("progress", "stars", 0))
 	total_solved = int(config.get_value("progress", "total_solved", 0))
@@ -935,16 +1345,38 @@ func load_game() -> void:
 			unlocked_stickers.append(str(s))
 
 	equipped_sticker = str(config.get_value("progress", "equipped_sticker", ""))
+	claimed_achievements.clear()
+	var loaded_ach: Variant = config.get_value("progress", "claimed_achievements", [])
+	if loaded_ach is Array:
+		for a: Variant in loaded_ach as Array:
+			claimed_achievements.append(str(a))
+	seen_activity_tips.clear()
+	var loaded_tips: Variant = config.get_value("progress", "seen_activity_tips", [])
+	if loaded_tips is Array:
+		for tp: Variant in loaded_tips as Array:
+			seen_activity_tips.append(str(tp))
+	daily_date = str(config.get_value("daily", "date", ""))
+	daily_solved = int(config.get_value("daily", "solved", 0))
+	daily_rounds = int(config.get_value("daily", "rounds", 0))
+	daily_best_streak = int(config.get_value("daily", "best_streak", 0))
+	daily_challenges = int(config.get_value("daily", "challenges", 0))
+	daily_claimed.clear()
+	var loaded_dc: Variant = config.get_value("daily", "claimed", [])
+	if loaded_dc is Array:
+		for d_id: Variant in loaded_dc as Array:
+			daily_claimed.append(str(d_id))
 	timer_best_score = int(config.get_value("challenges", "timer_best_score", 0))
 	timer_best_solved = int(config.get_value("challenges", "timer_best_solved", 0))
 	endless_best_score = int(config.get_value("challenges", "endless_best_score", 0))
 	endless_best_solved = int(config.get_value("challenges", "endless_best_solved", 0))
 	endless_best_streak = int(config.get_value("challenges", "endless_best_streak", 0))
 	sfx_enabled = bool(config.get_value("settings", "sfx_enabled", true))
+	sfx_volume_percent = clampi(int(config.get_value("settings", "sfx_volume_percent", 100)), 0, 100)
 	music_enabled = bool(config.get_value("settings", "music_enabled", true))
 	bgm_volume_percent = clampi(int(config.get_value("settings", "bgm_volume_percent", 100)), 0, 100)
 	reduce_motion = bool(config.get_value("settings", "reduce_motion", false))
 	resolution_index = clampi(int(config.get_value("settings", "resolution_index", 0)), 0, RESOLUTION_PRESETS.size() - 1)
+	christmas_theme_enabled = bool(config.get_value("settings", "christmas_theme_enabled", true))
 	_recalculate_total_stars()
 	for act_key: Variant in activity_tiers.keys():
 		var act_id: String = str(act_key)

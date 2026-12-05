@@ -23,6 +23,7 @@ const STICKERS_PER_PAGE: int = 6
 
 var _sticker_page: int = 0
 var _sticker_page_count: int = 2
+var _quests_btn: Button
 
 
 func _ready() -> void:
@@ -32,7 +33,24 @@ func _ready() -> void:
 	_prev_sticker_btn.pressed.connect(_change_sticker_page.bind(-1))
 	_next_sticker_btn.pressed.connect(_change_sticker_page.bind(1))
 	GameState.stats_changed.connect(_on_stats_changed)
+	_inject_quests_button()
 	_refresh_all()
+
+
+func _inject_quests_button() -> void:
+	var left_slot: HBoxContainer = _back_btn.get_parent() as HBoxContainer
+	if left_slot == null:
+		return
+	_quests_btn = Button.new()
+	_quests_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_quests_btn.set_script(JUICY_BUTTON_SCRIPT)
+	_quests_btn.add_theme_font_size_override("font_size", 18)
+	_quests_btn.pressed.connect(func() -> void:
+		var modal: QuestsTrophiesModal = QuestsTrophiesModal.new()
+		add_child(modal)
+	)
+	left_slot.add_theme_constant_override("separation", 10)
+	left_slot.add_child(_quests_btn)
 
 
 func _on_stats_changed(_c: int, _s: int) -> void:
@@ -43,6 +61,10 @@ func _refresh_all() -> void:
 	_coins_label.text = str(GameState.coins)
 	_stars_label.text = "%d / %d" % [GameState.stars, GameState.get_max_total_stars()]
 	_solved_label.text = "Questions Solved: %d" % GameState.total_solved
+	if _quests_btn != null:
+		var unclaimed: int = GameState.get_unclaimed_rewards_count()
+		_quests_btn.text = "Quests (%d!)" % unclaimed if unclaimed > 0 else "Quests & Trophies"
+		_quests_btn.modulate = Color(1.0, 0.94, 0.68, 1.0) if unclaimed > 0 else Color.WHITE
 	_subtitle_label.text = "Collected %d / %d stickers • Pin one next to Pip!" % [
 		GameState.unlocked_stickers.size(), GameState.STICKER_CATALOG.size()
 	]

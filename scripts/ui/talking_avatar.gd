@@ -10,6 +10,12 @@ const FLAP_INTERVAL: float = 0.085
 const PIP_IDLE_PATH: String = "res://assets/art/mascot.svg"
 const PIP_BLINK_TEX: Texture2D = preload("res://assets/art/mascot_blink.svg")
 const PIP_HAPPY_TEX: Texture2D = preload("res://assets/art/mascot_happy.svg")
+const PIP_CHAMP_IDLE_PATH: String = "res://assets/art/mascot_champion.svg"
+const PIP_CHAMP_BLINK_TEX: Texture2D = preload("res://assets/art/mascot_champion_blink.svg")
+const PIP_CHAMP_HAPPY_TEX: Texture2D = preload("res://assets/art/mascot_champion_happy.svg")
+const PIP_XMAS_IDLE_PATH: String = "res://assets/art/mascot_christmas.svg"
+const PIP_XMAS_BLINK_TEX: Texture2D = preload("res://assets/art/mascot_christmas_blink.svg")
+const PIP_XMAS_HAPPY_TEX: Texture2D = preload("res://assets/art/mascot_christmas_happy.svg")
 
 var portrait: TextureRect
 var speech_label: Label
@@ -18,6 +24,7 @@ var talk_texture: Texture2D
 var blink_texture: Texture2D
 var happy_texture: Texture2D
 var talk_volume_db: float = -9.0
+var is_champion_mode: bool = false
 
 var _is_talking: bool = false
 var _char_progress: float = 0.0
@@ -51,9 +58,20 @@ func setup(p_portrait: TextureRect, p_label: Label, p_idle: Texture2D, p_talk: T
 func set_textures(p_idle: Texture2D, p_talk: Texture2D = null) -> void:
 	idle_texture = p_idle
 	talk_texture = p_talk if p_talk != null else p_idle
-	var is_pip: bool = idle_texture != null and idle_texture.resource_path == PIP_IDLE_PATH
-	blink_texture = PIP_BLINK_TEX if is_pip else null
-	happy_texture = PIP_HAPPY_TEX if is_pip else talk_texture
+	var res_path: String = idle_texture.resource_path if idle_texture != null else ""
+	if res_path == PIP_XMAS_IDLE_PATH:
+		blink_texture = PIP_XMAS_BLINK_TEX
+		happy_texture = PIP_XMAS_HAPPY_TEX
+	elif res_path == PIP_CHAMP_IDLE_PATH:
+		blink_texture = PIP_CHAMP_BLINK_TEX
+		happy_texture = PIP_CHAMP_HAPPY_TEX
+		is_champion_mode = true
+	elif res_path == PIP_IDLE_PATH:
+		blink_texture = PIP_BLINK_TEX
+		happy_texture = PIP_HAPPY_TEX
+	else:
+		blink_texture = null
+		happy_texture = talk_texture
 	if portrait != null and not _mouth_open and _blink_remaining <= 0.0:
 		portrait.texture = idle_texture
 
@@ -184,6 +202,33 @@ func react_curious() -> void:
 	_react_tween.parallel().tween_property(portrait, "scale", Vector2.ONE, 0.12)
 
 
+func react_royal_bow() -> void:
+	if portrait == null or GameState.reduce_motion:
+		return
+	_sync_grounded_pivot()
+	_capture_base_y()
+	portrait.texture = happy_texture if happy_texture != null else talk_texture
+	_kill_react_tween()
+
+	_react_tween = create_tween()
+	# Heroic cape puff tall pose
+	_react_tween.tween_property(portrait, "scale", Vector2(0.93, 1.12), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_react_tween.parallel().tween_property(portrait, "position:y", _base_y - 10.0, 0.14)
+	# Regal theatrical bow
+	_react_tween.tween_property(portrait, "rotation", 0.22, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_react_tween.parallel().tween_property(portrait, "scale", Vector2(1.10, 0.88), 0.18)
+	_react_tween.parallel().tween_property(portrait, "position:y", _base_y + 4.0, 0.18)
+	_react_tween.tween_interval(0.16)
+	# Triumphant rebound pop
+	_react_tween.tween_property(portrait, "rotation", -0.06, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_react_tween.parallel().tween_property(portrait, "scale", Vector2(0.96, 1.09), 0.14)
+	_react_tween.parallel().tween_property(portrait, "position:y", _base_y - 16.0, 0.14)
+	_react_tween.tween_property(portrait, "position:y", _base_y, 0.16).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	_react_tween.parallel().tween_property(portrait, "scale", Vector2.ONE, 0.16)
+	_react_tween.parallel().tween_property(portrait, "rotation", 0.0, 0.16)
+	_react_tween.tween_callback(_restore_idle_pose)
+
+
 func _kill_react_tween() -> void:
 	if _react_tween != null and _react_tween.is_valid():
 		_react_tween.kill()
@@ -238,9 +283,10 @@ func _process(delta: float) -> void:
 			_capture_base_y()
 			_idle_time += delta
 
-			# Cozy volume-preserving breathing + playful gentle feather sway
-			var breath: float = sin(_idle_time * 2.5) * 0.032
-			var sway: float = sin(_idle_time * 1.45) * 0.030 + sin(_idle_time * 2.9) * 0.008
+			# Cozy volume-preserving breathing + playful gentle feather sway (extra regal energy for Champion Pip!)
+			var breath_amp: float = 0.040 if is_champion_mode else 0.032
+			var breath: float = sin(_idle_time * (2.9 if is_champion_mode else 2.5)) * breath_amp
+			var sway: float = sin(_idle_time * 1.45) * (0.042 if is_champion_mode else 0.030) + sin(_idle_time * 2.9) * 0.010
 			portrait.scale = portrait.scale.lerp(Vector2(1.0 - breath * 0.72, 1.0 + breath), clampf(delta * 10.0, 0.0, 1.0))
 			portrait.rotation = lerpf(portrait.rotation, sway, clampf(delta * 10.0, 0.0, 1.0))
 

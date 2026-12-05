@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 220" width="1280" height="220" preserveAspectRatio="none">
+  <!-- Back icy-blue snow hill -->
+  <path d="M0 130 Q260 40 560 110 T1120 85 Q1210 75 1280 105 L1280 220 L0 220 Z" fill="#C9E4F7" stroke="#2F4858" stroke-width="6"/>
+  <!-- Soft snow drift highlight on back hill -->
+  <path d="M120 92 Q265 54 440 94" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.72"/>
+  <path d="M880 108 Q1060 80 1220 102" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.72"/>
+  <!-- Front bright cozy snow hill -->
+  <path d="M0 160 Q320 90 680 150 T1280 125 L1280 220 L0 220 Z" fill="#F2F8FF" stroke="#2F4858" stroke-width="6"/>
+  <!-- Snow sparkle highlight ridge -->
+  <path d="M40 168 Q320 104 670 158" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.92"/>
+  <!-- Subtle pale-blue winter snowbank contour -->
+  <path d="M180 206 Q460 168 780 198 T1240 176 L1280 220 L0 220 Z" fill="#DCEEFB" opacity="0.65"/>
+</svg>

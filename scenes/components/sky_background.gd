@@ -11,6 +11,8 @@ extends Control
 @onready var _hills: TextureRect = $Hills
 
 const DEFAULT_SKY_COLOR: Color = Color(0.556863, 0.792157, 0.901961, 1.0)
+const HILLS_DEFAULT_TEX: Texture2D = preload("res://assets/art/hills_bg.svg")
+const HILLS_SNOW_TEX: Texture2D = preload("res://assets/art/hills_snow.svg")
 
 var _time: float = 0.0
 var _cloud_base_y: Array[float] = []
@@ -38,8 +40,13 @@ func _ready() -> void:
 	_gold_fg_fx = MenuGoldFX.new()
 	add_child(_gold_fg_fx) # In front of Hills & Clouds on every screen for petals/sparkles depth!
 
-	GameState.settings_changed.connect(_apply_motion_setting)
+	GameState.settings_changed.connect(_on_settings_changed)
 	GameState.stats_changed.connect(_on_stats_changed)
+	_apply_motion_setting()
+	_sync_gold_theme()
+
+
+func _on_settings_changed() -> void:
 	_apply_motion_setting()
 	_sync_gold_theme()
 
@@ -49,7 +56,7 @@ func _on_stats_changed(_c: int, _s: int) -> void:
 
 
 func _sync_gold_theme() -> void:
-	var fx_theme: String = GameState.get_sticker_menu_fx(GameState.equipped_sticker)
+	var fx_theme: String = GameState.get_active_world_bg_theme()
 	if fx_theme == _active_theme:
 		return
 	apply_gold_theme(fx_theme)
@@ -61,6 +68,7 @@ func apply_gold_theme(theme_id: String) -> void:
 		_gold_bg_fx.setup_theme(theme_id, false)
 	if _gold_fg_fx != null:
 		_gold_fg_fx.setup_theme(theme_id, true)
+	_hills.texture = HILLS_SNOW_TEX if theme_id == "christmas" else HILLS_DEFAULT_TEX
 	match theme_id:
 		"aurora":
 			# Arctic Northern Lights night sky
@@ -85,6 +93,13 @@ func apply_gold_theme(theme_id: String) -> void:
 			_birds_layer.visible = true
 			_birds_layer.modulate = Color(0.96, 0.72, 0.58, 0.88)
 			_hills.modulate = Color(1.0, 0.78, 0.70, 1.0)
+		"christmas":
+			# Cozy December Snowy Winter Wonderland (default background only; never overrides Gold stickers!)
+			_sky_color.color = Color(0.10, 0.20, 0.36, 1.0)
+			_sun.visible = false
+			_clouds_layer.modulate = Color(0.88, 0.95, 1.0, 0.58)
+			_birds_layer.visible = false
+			_hills.modulate = Color.WHITE
 		_:
 			# Classic cozy daytime sky
 			_sky_color.color = DEFAULT_SKY_COLOR

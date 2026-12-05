@@ -15,6 +15,12 @@ const STAR_EMPTY: Texture2D = preload("res://assets/ui/star_empty.svg")
 const SPARKLE_TEX: Texture2D = preload("res://assets/art/sparkle.svg")
 const MASCOT_IDLE: Texture2D = preload("res://assets/art/mascot.svg")
 const MASCOT_TALK: Texture2D = preload("res://assets/art/mascot_talk.svg")
+const MASCOT_CHAMP_IDLE: Texture2D = preload("res://assets/art/mascot_champion.svg")
+const MASCOT_CHAMP_TALK: Texture2D = preload("res://assets/art/mascot_champion_talk.svg")
+const MASCOT_XMAS_IDLE: Texture2D = preload("res://assets/art/mascot_christmas.svg")
+const MASCOT_XMAS_TALK: Texture2D = preload("res://assets/art/mascot_christmas_talk.svg")
+const GAME_THEME: Theme = preload("res://assets/ui/game_theme.tres")
+const JUICY_BUTTON_SCRIPT: Script = preload("res://scenes/components/juicy_button.gd")
 
 @onready var _card: PanelContainer = %Card
 @onready var _mascot: TextureRect = %MascotTexture
@@ -38,6 +44,8 @@ var _activity_id: String = "little_shop"
 var _played_tier: int = 1
 var _next_tier: int = 0
 var _run_mode: String = "activity"
+var _missed_questions: Array = []
+var _recap_layer: CanvasLayer
 
 
 func _ready() -> void:
@@ -127,7 +135,12 @@ func _populate_summary() -> void:
 
 	var talker: TalkingAvatar = TalkingAvatar.new()
 	add_child(talker)
-	talker.setup(_mascot, _mascot_speech_label, MASCOT_IDLE, MASCOT_TALK)
+	if GameState.is_christmas_active():
+		talker.setup(_mascot, _mascot_speech_label, MASCOT_XMAS_IDLE, MASCOT_XMAS_TALK)
+	elif GameState.is_game_completed():
+		talker.setup(_mascot, _mascot_speech_label, MASCOT_CHAMP_IDLE, MASCOT_CHAMP_TALK)
+	else:
+		talker.setup(_mascot, _mascot_speech_label, MASCOT_IDLE, MASCOT_TALK)
 	talker.say(cheer_line)
 	talker.finish_now()
 	talker.react_happy()
@@ -181,6 +194,129 @@ func _populate_summary() -> void:
 	if (earned_stars == 3 or unlocked_next_tier > 0) and not GameState.reduce_motion:
 		call_deferred("_trigger_confetti")
 
+	var raw_missed: Variant = summary.get("missed_questions", [])
+	if raw_missed is Array and not (raw_missed as Array).is_empty():
+		_missed_questions = raw_missed as Array
+		_inject_mistake_recap_button()
+
+
+func _inject_mistake_recap_button() -> void:
+	var vbox: VBoxContainer = _unlock_banner_label.get_parent() as VBoxContainer
+	if vbox == null:
+		return
+	var btn: Button = Button.new()
+	btn.text = "Review %d Tricky Question%s" % [
+		_missed_questions.size(), "s" if _missed_questions.size() != 1 else ""
+	]
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.set_script(JUICY_BUTTON_SCRIPT)
+	btn.add_theme_font_size_override("font_size", 18)
+	btn.pressed.connect(_open_mistake_recap)
+	vbox.add_child(btn)
+	vbox.move_child(btn, vbox.get_child_count() - 2)
+
+
+func _open_mistake_recap() -> void:
+	if _recap_layer != null and is_instance_valid(_recap_layer):
+		return
+	_recap_layer = CanvasLayer.new()
+	_recap_layer.layer = 60
+	add_child(_recap_layer)
+
+	var root_ctrl: Control = Control.new()
+	root_ctrl.theme = GAME_THEME
+	root_ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
+	_recap_layer.add_child(root_ctrl)
+
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.08, 0.14, 0.22, 0.65)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	root_ctrl.add_child(bg)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_ctrl.add_child(center)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(680, 0)
+	center.add_child(card)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	card.add_child(vbox)
+
+	var title: Label = Label.new()
+	title.text = "PIP'S STUDY RECAP"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color(0.45, 0.25, 0.78, 1.0))
+	vbox.add_child(title)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 300)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(scroll)
+
+	var list: VBoxContainer = VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	scroll.add_child(list)
+
+	for item_v: Variant in _missed_questions:
+		if not (item_v is Dictionary):
+			continue
+		var item: Dictionary = item_v as Dictionary
+		var row_card: PanelContainer = PanelContainer.new()
+		var st: StyleBoxFlat = StyleBoxFlat.new()
+		st.content_margin_left = 16.0
+		st.content_margin_top = 10.0
+		st.content_margin_right = 16.0
+		st.content_margin_bottom = 10.0
+		st.bg_color = Color(1.0, 0.96, 0.84, 1.0)
+		st.border_width_left = 3
+		st.border_width_top = 3
+		st.border_width_right = 3
+		st.border_width_bottom = 5
+		st.border_color = Color(0.184314, 0.282353, 0.345098, 0.7)
+		st.corner_radius_top_left = 14
+		st.corner_radius_top_right = 14
+		st.corner_radius_bottom_right = 14
+		st.corner_radius_bottom_left = 14
+		row_card.add_theme_stylebox_override("panel", st)
+
+		var rv: VBoxContainer = VBoxContainer.new()
+		rv.add_theme_constant_override("separation", 4)
+		row_card.add_child(rv)
+
+		var solved_expr: String = str(item.get("expression", "")).replace("?", str(item.get("answer", "")))
+		var e_lbl: Label = Label.new()
+		e_lbl.text = "%s   (Answer: %s)" % [solved_expr, str(item.get("answer", ""))]
+		e_lbl.add_theme_font_size_override("font_size", 21)
+		rv.add_child(e_lbl)
+
+		var h_lbl: Label = Label.new()
+		h_lbl.text = "Pip's Tip: %s" % str(item.get("hint", ""))
+		h_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h_lbl.add_theme_font_size_override("font_size", 17)
+		h_lbl.add_theme_color_override("font_color", Color(0.24, 0.38, 0.46, 1.0))
+		rv.add_child(h_lbl)
+
+		list.add_child(row_card)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "Got It!"
+	close_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close_btn.set_script(JUICY_BUTTON_SCRIPT)
+	close_btn.press_sfx = &"back"
+	close_btn.pressed.connect(func() -> void:
+		if _recap_layer != null and is_instance_valid(_recap_layer):
+			_recap_layer.queue_free()
+			_recap_layer = null
+	)
+	vbox.add_child(close_btn)
+
 
 func _populate_challenge_summary(summary: Dictionary) -> void:
 	var score: int = int(summary.get("score", 0))
@@ -211,7 +347,12 @@ func _populate_challenge_summary(summary: Dictionary) -> void:
 
 	var talker: TalkingAvatar = TalkingAvatar.new()
 	add_child(talker)
-	talker.setup(_mascot, _mascot_speech_label, MASCOT_IDLE, MASCOT_TALK)
+	if GameState.is_christmas_active():
+		talker.setup(_mascot, _mascot_speech_label, MASCOT_XMAS_IDLE, MASCOT_XMAS_TALK)
+	elif GameState.is_game_completed():
+		talker.setup(_mascot, _mascot_speech_label, MASCOT_CHAMP_IDLE, MASCOT_CHAMP_TALK)
+	else:
+		talker.setup(_mascot, _mascot_speech_label, MASCOT_IDLE, MASCOT_TALK)
 	talker.say(cheer_line)
 	talker.finish_now()
 	talker.react_happy()

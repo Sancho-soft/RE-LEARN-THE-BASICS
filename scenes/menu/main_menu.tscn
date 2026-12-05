@@ -12,9 +12,9 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_play_normal"]
 content_margin_left = 24.0
-content_margin_top = 14.0
+content_margin_top = 11.0
 content_margin_right = 24.0
-content_margin_bottom = 16.0
+content_margin_bottom = 13.0
 bg_color = Color(0.419608, 0.796078, 0.466667, 1)
 border_width_left = 4
 border_width_top = 4
@@ -28,9 +28,9 @@ corner_radius_bottom_left = 18
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_play_hover"]
 content_margin_left = 24.0
-content_margin_top = 14.0
+content_margin_top = 11.0
 content_margin_right = 24.0
-content_margin_bottom = 16.0
+content_margin_bottom = 13.0
 bg_color = Color(0.51, 0.86, 0.55, 1)
 border_width_left = 4
 border_width_top = 4
@@ -44,9 +44,9 @@ corner_radius_bottom_left = 18
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_play_pressed"]
 content_margin_left = 24.0
-content_margin_top = 17.0
+content_margin_top = 14.0
 content_margin_right = 24.0
-content_margin_bottom = 13.0
+content_margin_bottom = 10.0
 bg_color = Color(0.35, 0.72, 0.4, 1)
 border_width_left = 4
 border_width_top = 6
@@ -248,10 +248,10 @@ size_flags_vertical = 4
 
 [node name="MenuButtons" type="VBoxContainer" parent="MarginContainer/CenterContainer/ContentRow/MenuPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 7
 
 [node name="MenuHeader" type="TextureRect" parent="MarginContainer/CenterContainer/ContentRow/MenuPanel/MenuButtons"]
-custom_minimum_size = Vector2(300, 112)
+custom_minimum_size = Vector2(280, 102)
 layout_mode = 2
 size_flags_horizontal = 4
 texture = ExtResource("8_title_logo")
@@ -266,6 +266,9 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("7_juicy")
+theme_override_colors/font_color = Color(1, 0.972549, 0.905882, 1)
+theme_override_colors/font_hover_color = Color(1, 0.972549, 0.905882, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.972549, 0.905882, 1)
 theme_override_styles/normal = SubResource("StyleBoxFlat_play_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_play_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_play_pressed")
@@ -330,6 +333,6 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_version_pill")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.184314, 0.282353, 0.345098, 0.85)
 theme_override_font_sizes/font_size = 18
-text = "Beta 0.13"
+text = "Beta 0.15"
 horizontal_alignment = 1
 vertical_alignment = 1

@@ -58,6 +58,8 @@ var _round_locked: bool = false
 var _session_coins: int = 0
 var _clean_answers: int = 0
 var _first_try_streak: int = 0
+var _best_streak: int = 0
+var _missed_questions: Array[Dictionary] = []
 var _last_answer: int = -1
 var _talker: TalkingAvatar
 var _pause_overlay: ActivityPauseOverlay
@@ -215,6 +217,7 @@ func _handle_correct_answer() -> void:
 
 	if _attempts_on_question == 0:
 		_first_try_streak += 1
+		_best_streak = maxi(_best_streak, _first_try_streak)
 	else:
 		_first_try_streak = 0
 
@@ -245,6 +248,12 @@ func _handle_correct_answer() -> void:
 func _handle_gentle_retry(submitted_value: int) -> void:
 	_attempts_on_question += 1
 	_first_try_streak = 0
+	if _attempts_on_question == 1 and _current_question != null:
+		_missed_questions.append({
+			"expression": _current_question.expression_text,
+			"answer": _current_question.correct_answer,
+			"hint": _current_question.hint_text,
+		})
 	_update_streak_ui()
 	GameState.play_sfx(&"hint")
 
@@ -294,6 +303,7 @@ func _finish_shift() -> void:
 	if prev_best == 0 and _selected_tier < GameState.MAX_ACTIVITY_TIER:
 		unlocked_next_tier = _selected_tier + 1
 
+	GameState.record_daily_progress(0, false, _best_streak, false)
 	GameState.add_rewards(_session_coins, stars_earned, "little_shop", QUESTIONS_PER_SHIFT, _selected_tier)
 	GameState.set_activity_tier("little_shop", _selected_tier, true)
 
@@ -308,6 +318,7 @@ func _finish_shift() -> void:
 		"clean_answers": _clean_answers,
 		"total_questions": QUESTIONS_PER_SHIFT,
 		"tier_reached": _selected_tier,
+		"missed_questions": _missed_questions,
 	}
 	GameState.play_sfx(&"win")
 	GameState.change_scene(RESULTS_SCENE)

@@ -36,6 +36,10 @@ const ACT_LABELS: Dictionary = {
 }
 const MASCOT_TEX: Texture2D = preload("res://assets/art/mascot.svg")
 const MASCOT_TALK_TEX: Texture2D = preload("res://assets/art/mascot_talk.svg")
+const MASCOT_CHAMP_TEX: Texture2D = preload("res://assets/art/mascot_champion.svg")
+const MASCOT_CHAMP_TALK_TEX: Texture2D = preload("res://assets/art/mascot_champion_talk.svg")
+const MASCOT_XMAS_TEX: Texture2D = preload("res://assets/art/mascot_christmas.svg")
+const MASCOT_XMAS_TALK_TEX: Texture2D = preload("res://assets/art/mascot_christmas_talk.svg")
 const HEART_FULL_TEX: Texture2D = preload("res://assets/ui/heart.svg")
 const HEART_EMPTY_TEX: Texture2D = preload("res://assets/ui/heart_empty.svg")
 const COIN_TEX: Texture2D = preload("res://assets/ui/coin.svg")
@@ -124,7 +128,12 @@ func _ready() -> void:
 
 	_talker = TalkingAvatar.new()
 	add_child(_talker)
-	_talker.setup(_hero_icon, _prompt_label, MASCOT_TEX, MASCOT_TALK_TEX)
+	if GameState.is_christmas_active():
+		_talker.setup(_hero_icon, _prompt_label, MASCOT_XMAS_TEX, MASCOT_XMAS_TALK_TEX)
+	elif GameState.is_game_completed():
+		_talker.setup(_hero_icon, _prompt_label, MASCOT_CHAMP_TEX, MASCOT_CHAMP_TALK_TEX)
+	else:
+		_talker.setup(_hero_icon, _prompt_label, MASCOT_TEX, MASCOT_TALK_TEX)
 
 	_pause_overlay = ActivityPauseOverlay.new()
 	add_child(_pause_overlay)
@@ -240,6 +249,7 @@ func _update_timer_display() -> void:
 	_status_label.text = "%d:%02d" % [mins, rem]
 	if secs <= 10 and secs != _last_whole_sec and secs > 0:
 		_pop_node(_status_panel)
+		GameState.play_sfx(&"hover", -1.5 if secs <= 3 else -6.0)
 	_last_whole_sec = secs
 
 
@@ -255,11 +265,37 @@ func _refresh_hearts_ui() -> void:
 		_hearts_row.add_child(heart)
 
 
+func _shake_hearts_row() -> void:
+	if GameState.reduce_motion or _hearts_row == null:
+		return
+	var origin_x: float = _hearts_row.position.x
+	var tw: Tween = create_tween()
+	tw.tween_property(_hearts_row, "position:x", origin_x - 8.0, 0.04)
+	tw.tween_property(_hearts_row, "position:x", origin_x + 8.0, 0.05)
+	tw.tween_property(_hearts_row, "position:x", origin_x - 5.0, 0.05)
+	tw.tween_property(_hearts_row, "position:x", origin_x, 0.05)
+	var center: Vector2 = _hearts_row.global_position + _hearts_row.size * 0.5
+	CelebrationFX.spawn_ring_burst(self, center, Color(1.0, 0.36, 0.45, 0.90), 48.0)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not _run_finished:
 		get_viewport().set_input_as_handled()
 		GameState.play_sfx(&"back")
 		_toggle_pause()
+		return
+	if _pause_overlay.visible or _run_finished or _round_locked:
+		return
+	var key_ev: InputEventKey = event as InputEventKey
+	if key_ev != null and key_ev.pressed and not key_ev.echo:
+		if key_ev.keycode == KEY_H and not _hint_btn.disabled:
+			get_viewport().set_input_as_handled()
+			GameState.play_sfx(&"hint")
+			_on_hint_pressed()
+		elif key_ev.keycode == KEY_S and _mode == "timer" and not _skip_btn.disabled:
+			get_viewport().set_input_as_handled()
+			GameState.play_sfx(&"toggle")
+			_on_skip_pressed()
 
 
 func _toggle_pause() -> void:
@@ -674,6 +710,7 @@ func _handle_wrong_answer(submitted_value: int) -> void:
 	if _mode == "endless":
 		_hearts -= 1
 		_refresh_hearts_ui()
+		_shake_hearts_row()
 		if _hearts <= 0:
 			_finish_endless_run()
 			return

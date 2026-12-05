@@ -13,6 +13,8 @@ const JUICY_BUTTON_SCRIPT: Script = preload("res://scenes/components/juicy_butto
 
 var _root_ctrl: Control
 var _card: PanelContainer
+var _music_quick_btn: Button
+var _sfx_quick_btn: Button
 var _resume_btn: Button
 var _restart_btn: Button
 var _activities_btn: Button
@@ -64,6 +66,30 @@ func _build_ui() -> void:
 	sub.add_theme_font_size_override("font_size", 19)
 	sub.add_theme_color_override("font_color", Color(0.28, 0.39, 0.45, 1.0))
 	vbox.add_child(sub)
+
+	# Quick mid-game Music & SFX toggles so players can mute without leaving their level
+	var audio_row: HBoxContainer = HBoxContainer.new()
+	audio_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	audio_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(audio_row)
+
+	_music_quick_btn = _make_btn("Music: ON", false, &"toggle")
+	_music_quick_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_music_quick_btn.add_theme_font_size_override("font_size", 18)
+	_music_quick_btn.pressed.connect(func() -> void:
+		GameState.set_music_enabled(not GameState.music_enabled)
+		_refresh_audio_buttons()
+	)
+	audio_row.add_child(_music_quick_btn)
+
+	_sfx_quick_btn = _make_btn("SFX: ON", false, &"toggle")
+	_sfx_quick_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sfx_quick_btn.add_theme_font_size_override("font_size", 18)
+	_sfx_quick_btn.pressed.connect(func() -> void:
+		GameState.set_sfx_enabled(not GameState.sfx_enabled)
+		_refresh_audio_buttons()
+	)
+	audio_row.add_child(_sfx_quick_btn)
 
 	_resume_btn = _make_btn("Resume Playing", true)
 	_resume_btn.pressed.connect(close_pause)
@@ -137,6 +163,7 @@ func _make_btn(label_text: String, primary: bool = false, sfx: StringName = &"cl
 func open_pause() -> void:
 	if visible:
 		return
+	_refresh_audio_buttons()
 	visible = true
 	if not GameState.reduce_motion:
 		_card.modulate.a = 0.0
@@ -145,6 +172,15 @@ func open_pause() -> void:
 		var tween: Tween = create_tween().set_parallel(true)
 		tween.tween_property(_card, "modulate:a", 1.0, 0.16)
 		tween.tween_property(_card, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _refresh_audio_buttons() -> void:
+	if _music_quick_btn != null:
+		_music_quick_btn.text = "Music: ON" if GameState.music_enabled else "Music: OFF"
+		_music_quick_btn.modulate = Color.WHITE if GameState.music_enabled else Color(0.84, 0.86, 0.90, 0.85)
+	if _sfx_quick_btn != null:
+		_sfx_quick_btn.text = "SFX: ON" if GameState.sfx_enabled else "SFX: OFF"
+		_sfx_quick_btn.modulate = Color.WHITE if GameState.sfx_enabled else Color(0.84, 0.86, 0.90, 0.85)
 
 
 func close_pause() -> void:
